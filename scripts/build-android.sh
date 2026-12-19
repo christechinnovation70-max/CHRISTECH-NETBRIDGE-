@@ -19,10 +19,14 @@ echo "==> Building debug APK (Kotlin + C++17 native library)"
 ./gradlew :android:app:assembleDebug --stacktrace
 
 echo "==> Verifying native libraries in APK"
-apk="$(ls android/app/build/outputs/apk/debug/*.apk | head -1)"
-apk_contents="$(unzip -l "${apk}")"
+apk="$(find android/app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
+if [ -z "${apk}" ]; then
+  echo "No debug APK found" >&2
+  exit 1
+fi
+unzip -l "${apk}" > /tmp/apk-contents.txt
 for abi in armeabi-v7a arm64-v8a; do
-  if ! grep -q "lib/${abi}/libnetbridge.so" <<< "${apk_contents}"; then
+  if ! grep -q "lib/${abi}/libnetbridge.so" /tmp/apk-contents.txt; then
     echo "Missing lib/${abi}/libnetbridge.so in ${apk}" >&2
     exit 1
   fi

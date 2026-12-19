@@ -58,13 +58,18 @@ jobs:
           exit "$code"
 
       - name: Verify native library is packaged for both ABIs
+        shell: bash
         run: |
-          apk=$(ls android/app/build/outputs/apk/debug/*.apk | head -1)
+          apk="$(find android/app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
+          if [ -z "${apk}" ]; then
+            echo "::error title=APK::no debug APK found"
+            exit 1
+          fi
           echo "APK: ${apk}"
-          contents=$(unzip -l "${apk}")
-          grep -E "lib/(armeabi-v7a|arm64-v8a)/" <<< "${contents}" || true
+          unzip -l "${apk}" > /tmp/apk-contents.txt
+          grep -E "lib/(armeabi-v7a|arm64-v8a)/" /tmp/apk-contents.txt || true
           for abi in armeabi-v7a arm64-v8a; do
-            if ! grep -q "lib/${abi}/libnetbridge.so" <<< "${contents}"; then
+            if ! grep -q "lib/${abi}/libnetbridge.so" /tmp/apk-contents.txt; then
               echo "::error title=APK::missing lib/${abi}/libnetbridge.so"
               exit 1
             fi
