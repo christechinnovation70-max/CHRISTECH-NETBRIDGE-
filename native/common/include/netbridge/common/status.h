@@ -9,12 +9,22 @@ namespace netbridge::common {
 class Status final {
 public:
     Status() = default;
-    static Status ok() { return Status{}; }
-    static Status error(std::string message) { return Status{std::move(message), false}; }
+    static Status ok() {
+        return Status{};
+    }
+    static Status error(std::string message) {
+        return Status{std::move(message), false};
+    }
 
-    [[nodiscard]] bool isOk() const noexcept { return m_ok; }
-    [[nodiscard]] bool isError() const noexcept { return !m_ok; }
-    [[nodiscard]] const std::string& message() const noexcept { return m_message; }
+    [[nodiscard]] bool isOk() const noexcept {
+        return m_ok;
+    }
+    [[nodiscard]] bool isError() const noexcept {
+        return !m_ok;
+    }
+    [[nodiscard]] const std::string& message() const noexcept {
+        return m_message;
+    }
 
 private:
     Status(std::string message, bool ok) : m_message(std::move(message)), m_ok(ok) {}

@@ -1,0 +1,73 @@
+# Troubleshooting
+
+### `Plugin [id: 'org.jetbrains.kotlin.android'] ...` / built-in Kotlin errors
+AGP 9 has built-in Kotlin. Never add `org.jetbrains.kotlin.android` or
+`kotlin-android`. KGP is aligned by `alias(libs.plugins.kotlin.jvm) apply false`
+in the root build file.
+
+### `Plugin [id: 'org.jetbrains.kotlin.jvm'] was not found`
+Transient plugin-portal/network hiccup during Gradle plugin resolution. Re-run
+the job. If it persists, confirm `mavenCentral()` and `gradlePluginPortal()` are
+present in `pluginManagement.repositories` in `settings.gradle.kts`.
+
+### `Unresolved reference 'ndk'` in a library `build.gradle.kts`
+In AGP 9 the `ndk { abiFilters ... }` block lives inside
+`defaultConfig { ... }`, not at the top level of `android { }`.
+
+### NDK / CMake toolchain errors
+- Check `ndk = "27.3.13750724"` and `cmake = "3.31.5"` in
+  `gradle/libs.versions.toml`.
+- On GitHub runners both are preinstalled at
+  `/usr/local/lib/android/sdk/ndk/27.3.13750724` and
+  `/usr/local/lib/android/sdk/cmake/3.31.5`.
+- Do not mix `c++_static` across multiple `.so` files; `vpn-service` uses
+  `c++_shared` deliberately.
+
+### Native tests fail to fetch GoogleTest
+`native/CMakeLists.txt` fetches GoogleTest from
+`https://codeload.github.com/google/googletest/tar.gz/refs/tags/v1.18.0` with a
+pinned SHA-256. If the sandbox/network cannot reach `codeload.github.com`,
+build without tests (`-DNETBRIDGE_BUILD_TESTS=OFF`) or run tests in CI.
+
+### `-Werror` failures on new native code
+All native targets compile with warnings-as-errors (`cmake/CompilerWarnings.cmake`).
+Fix the warning; do not disable the flag globally. For third-party code, wrap it
+as `SYSTEM` includes rather than suppressing warnings project-wide.
+
+### clang-tidy findings
+Run locally:
+```bash
+cmake -S native -B native/build/tidy -G Ninja -DNETBRIDGE_BUILD_TESTS=OFF
+clang-tidy-18 -p native/build/tidy $(git ls-files 'native/*/src/*.cpp' 'native/*/include/*.h' 'native/*/include/*/*/*.h')
+```
+Review `.clang-tidy`; only add a `-check` disable with a comment justifying it.
+
+### Spotless fails on Kotlin formatting
+Formatting rules come from `.editorconfig` + ktlint 1.8.0. In a full checkout:
+`./gradlew spotlessApply`. In the Arena sandbox without a JDK, ask Arena to
+push and inspect the Spotless diff printed in the Quality job, or edit to match
+ktlint conventions (4 spaces, trailing commas allowed, max line 120, newline at
+EOF).
+
+### `gradlew` permission denied
+`git update-index --chmod=+x gradlew` (on a machine with git) or run
+`bash ./gradlew ...`.
+
+### Gradle wrapper validation fails
+The `gradle-wrapper.jar` must match Gradle's published checksums. The wrapper in
+this repo was taken from the official Gradle 9.7.1 wrapper (`gradle/actions
+wrapper-validation` verifies it on every run). Do not replace it manually.
+
+### Android lint fails on a new API
+Check `minSdk = 24`. Guard newer APIs with `@RequiresApi`/`Build.VERSION.SDK_INT`
+checks, or raise `minSdk` only with an explicit architectural decision in
+`documentation/architecture/overview.md`.
+
+### Workflow syntax error from actionlint
+The Quality job prints `file:line:column: message`. Common cases: wrong
+indentation of `with:`, a missing `runs-on`, or a runner label not declared in
+`.github/actionlint.yaml`.
+
+### Artifact upload warning "No files were found"
+Expected when a job fails before producing outputs; upload steps use
+`if-no-files-found: ignore` except the APK upload in Build & Test.

@@ -1,0 +1,24 @@
+# Path-based pull-request labels (used with actions/labeler if enabled).
+android:
+  - changed-files:
+      - any-glob-to-any-file: 'android/**'
+native:
+  - changed-files:
+      - any-glob-to-any-file: 'native/**'
+cloud:
+  - changed-files:
+      - any-glob-to-any-file: 'cloud/**'
+backend:
+  - changed-files:
+      - any-glob-to-any-file: 'backend/**'
+security:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'security/**'
+          - 'documentation/security/**'
+ci:
+  - changed-files:
+      - any-glob-to-any-file: '.github/**'
+documentation:
+  - changed-files:
+      - any-glob-to-any-file: 'documentation/**'

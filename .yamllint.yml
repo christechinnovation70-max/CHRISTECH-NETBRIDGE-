@@ -1,0 +1,19 @@
+# YAML lint configuration (used by the quality workflow).
+extends: default
+
+rules:
+  line-length:
+    max: 160
+    level: warning
+  truthy:
+    # GitHub Actions uses `on:` as a key; allow it.
+    check-keys: false
+  comments:
+    min-spaces-from-content: 1
+  comments-indentation: disable
+  document-start: disable
+
+ignore: |
+  gradle/
+  native/build/
+  build/

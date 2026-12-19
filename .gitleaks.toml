@@ -1,0 +1,20 @@
+# gitleaks configuration for CHRISTECH NETBRIDGE.
+# Extends the default ruleset and whitelists files that legitimately contain
+# example/placeholder values only.
+
+title = "CHRISTECH NETBRIDGE gitleaks config"
+
+[extends]
+path = "default"
+
+[allowlist]
+description = "Template files with placeholders only"
+paths = [
+  '''(^|/)\.env\.example$''',
+  '''(^|/)\.env\.sample$''',
+  '''(^|/)documentation/.*\.md$''',
+  '''(^|/)\.github/workflows/.*\.yml$''',
+]
+
+# Example: allow a specific test fixture that looks like a key
+# regexes = ['''AKIAIOSFODNN7EXAMPLE''']

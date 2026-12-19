@@ -16,8 +16,7 @@ void writeUint32BigEndian(std::uint32_t value, std::uint8_t* dst) {
 std::uint32_t readUint32BigEndian(const std::uint8_t* src) {
     return (static_cast<std::uint32_t>(src[0]) << 24U) |
            (static_cast<std::uint32_t>(src[1]) << 16U) |
-           (static_cast<std::uint32_t>(src[2]) << 8U) |
-           static_cast<std::uint32_t>(src[3]);
+           (static_cast<std::uint32_t>(src[2]) << 8U) | static_cast<std::uint32_t>(src[3]);
 }
 
 }  // namespace
@@ -25,7 +24,8 @@ std::uint32_t readUint32BigEndian(const std::uint8_t* src) {
 std::vector<std::uint8_t> FrameCodec::encode(const std::vector<std::uint8_t>& payload) {
     std::vector<std::uint8_t> out(kHeaderSize + payload.size());
     writeUint32BigEndian(static_cast<std::uint32_t>(payload.size()), out.data());
-    std::copy(payload.begin(), payload.end(), out.begin() + static_cast<std::ptrdiff_t>(kHeaderSize));
+    std::copy(payload.begin(), payload.end(),
+              out.begin() + static_cast<std::ptrdiff_t>(kHeaderSize));
     return out;
 }
 
@@ -43,16 +43,15 @@ common::Status FrameCodec::readHeaderLength(const std::vector<std::uint8_t>& hea
 }
 
 common::Status FrameCodec::decode(const std::vector<std::uint8_t>& buffer,
-                                  std::vector<std::uint8_t>& payloadOut,
-                                  std::size_t& consumedOut) {
+                                  std::vector<std::uint8_t>& payloadOut, std::size_t& consumedOut) {
     if (buffer.size() < kHeaderSize) {
         return common::Status::error("buffer too small to contain a frame header");
     }
 
     std::size_t length = 0;
-    const common::Status headerStatus = readHeaderLength(
-        std::vector<std::uint8_t>(buffer.begin(), buffer.begin() + static_cast<std::ptrdiff_t>(kHeaderSize)),
-        length);
+    const std::vector<std::uint8_t> header(
+        buffer.begin(), buffer.begin() + static_cast<std::ptrdiff_t>(kHeaderSize));
+    common::Status headerStatus = readHeaderLength(header, length);
     if (headerStatus.isError()) {
         return headerStatus;
     }

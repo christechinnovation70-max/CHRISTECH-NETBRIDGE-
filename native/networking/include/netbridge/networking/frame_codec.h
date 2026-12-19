@@ -17,7 +17,7 @@ class FrameCodec final {
 public:
     /// Hard upper bound per frame (1 MiB) to bound memory use on low-end
     /// devices and to reject obviously malformed input early.
-    static constexpr std::size_t kMaxFrameBytes = 1024U * 1024U;
+    static constexpr std::size_t kMaxFrameBytes = std::size_t{1024} * std::size_t{1024};
 
     static std::vector<std::uint8_t> encode(const std::vector<std::uint8_t>& payload);
 
@@ -25,8 +25,8 @@ public:
                                                std::vector<std::uint8_t>& payloadOut,
                                                std::size_t& consumedOut);
 
-    [[nodiscard]] static common::Status readHeaderLength(
-        const std::vector<std::uint8_t>& header, std::size_t& lengthOut);
+    [[nodiscard]] static common::Status readHeaderLength(const std::vector<std::uint8_t>& header,
+                                                         std::size_t& lengthOut);
 };
 
 }  // namespace netbridge::networking

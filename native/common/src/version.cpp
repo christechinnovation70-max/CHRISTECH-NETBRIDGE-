@@ -6,6 +6,8 @@
 
 namespace netbridge::common {
 
-std::string version() { return std::string{NETBRIDGE_VERSION}; }
+std::string version() {
+    return std::string{NETBRIDGE_VERSION};
+}
 
 }  // namespace netbridge::common

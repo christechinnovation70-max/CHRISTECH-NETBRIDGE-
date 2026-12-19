@@ -7,8 +7,8 @@
 namespace {
 
 TEST(TunnelStateTest, HasStableNames) {
-    using netbridge::tunnel::TunnelState;
     using netbridge::tunnel::toString;
+    using netbridge::tunnel::TunnelState;
     EXPECT_EQ(std::string{toString(TunnelState::kStopped)}, "stopped");
     EXPECT_EQ(std::string{toString(TunnelState::kStarting)}, "starting");
     EXPECT_EQ(std::string{toString(TunnelState::kConnected)}, "connected");

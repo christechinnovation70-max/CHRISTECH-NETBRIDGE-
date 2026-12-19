@@ -15,13 +15,16 @@ namespace netbridge::networking {
 /// arriving from cloud coordination or peer devices.
 class Endpoint final {
 public:
-    Endpoint(std::string host, std::uint16_t port)
-        : m_host(std::move(host)), m_port(port) {}
+    Endpoint(std::string host, std::uint16_t port) : m_host(std::move(host)), m_port(port) {}
 
     [[nodiscard]] static common::Status parse(const std::string& text, Endpoint& out);
 
-    [[nodiscard]] const std::string& host() const noexcept { return m_host; }
-    [[nodiscard]] std::uint16_t port() const noexcept { return m_port; }
+    [[nodiscard]] const std::string& host() const noexcept {
+        return m_host;
+    }
+    [[nodiscard]] std::uint16_t port() const noexcept {
+        return m_port;
+    }
     [[nodiscard]] std::string toString() const;
 
 private:

@@ -1,0 +1,40 @@
+name: Feature request
+description: Propose a new capability or improvement
+labels: ["type: feature"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or need
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Which module(s) does it affect? Does it add dependencies?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Android / Kotlin
+        - Native C++17 / networking
+        - Security
+        - Cloud / backend
+        - CI / tooling / documentation
+    validations:
+      required: true
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Constraints
+      options:
+        - label: This does not bypass operator billing, access controls or network restrictions.
+          required: true
+        - label: This does not require inventing cryptography.
+          required: true
+        - label: This accounts for low-end (ARMv7) devices.
+          required: true

@@ -11,22 +11,28 @@ namespace netbridge::networking {
 /// on device. Jitter is applied by the caller using the device's secure RNG.
 class ReconnectPolicy final {
 public:
-    ReconnectPolicy(std::chrono::milliseconds initialDelay,
-                    std::chrono::milliseconds maxDelay,
+    ReconnectPolicy(std::chrono::milliseconds initialDelay, std::chrono::milliseconds maxDelay,
                     std::uint32_t maxAttempts)
         : m_initialDelay(initialDelay), m_maxDelay(maxDelay), m_maxAttempts(maxAttempts) {}
 
     [[nodiscard]] static ReconnectPolicy defaults() {
-        return ReconnectPolicy{std::chrono::milliseconds{1000}, std::chrono::milliseconds{60000}, 10U};
+        return ReconnectPolicy{std::chrono::milliseconds{1000}, std::chrono::milliseconds{60000},
+                               10U};
     }
 
     /// Returns the delay before the next attempt and advances the attempt counter.
     /// Attempt 1 returns `initialDelay`, attempt 2 double, capped at `maxDelay`.
     [[nodiscard]] std::chrono::milliseconds nextDelay();
 
-    [[nodiscard]] std::uint32_t attemptsUsed() const noexcept { return m_attempts; }
-    [[nodiscard]] bool exhausted() const noexcept { return m_attempts >= m_maxAttempts; }
-    void reset() noexcept { m_attempts = 0U; }
+    [[nodiscard]] std::uint32_t attemptsUsed() const noexcept {
+        return m_attempts;
+    }
+    [[nodiscard]] bool exhausted() const noexcept {
+        return m_attempts >= m_maxAttempts;
+    }
+    void reset() noexcept {
+        m_attempts = 0U;
+    }
 
 private:
     std::chrono::milliseconds m_initialDelay;
