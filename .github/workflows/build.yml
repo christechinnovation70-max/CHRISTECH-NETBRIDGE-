@@ -1,6 +1,6 @@
 # Android / Kotlin build validation.
-# Builds the debug APK (including the C++17 native library for armeabi-v7a and
-# arm64-v8a via CMake + NDK) and runs every Kotlin unit test module.
+# Builds the debug APK (Kotlin + C++17 native library for armeabi-v7a and
+# arm64-v8a via CMake + NDK), runs Android lint and every Kotlin unit test.
 name: Build & Test
 
 on:
@@ -46,17 +46,30 @@ jobs:
           ./gradlew :android:app:assembleDebug --stacktrace > /tmp/gradle.log 2>&1
           code=$?
           if [ "$code" -ne 0 ]; then
-            echo "----- error lines -----"
+            echo "----- error excerpt -----"
             grep -n -E "^e: |error:|FAILED|What went wrong|Caused by:|Unresolved|Script compilation" /tmp/gradle.log | head -30
             echo "----- last 60 lines -----"
             tail -60 /tmp/gradle.log
-            echo "----- annotations -----"
             awk '/What went wrong/{f=1} f{print; c++} c>30{exit}' /tmp/gradle.log | while IFS= read -r line; do
               clean="${line//%/%25}"; clean="${clean//$'\r'/ }"
               echo "::error title=Gradle::${clean}"
             done
           fi
           exit "$code"
+
+      - name: Verify native library is packaged for both ABIs
+        run: |
+          apk=$(ls android/app/build/outputs/apk/debug/*.apk | head -1)
+          echo "APK: ${apk}"
+          contents=$(unzip -l "${apk}")
+          grep -E "lib/(armeabi-v7a|arm64-v8a)/" <<< "${contents}" || true
+          for abi in armeabi-v7a arm64-v8a; do
+            if ! grep -q "lib/${abi}/libnetbridge.so" <<< "${contents}"; then
+              echo "::error title=APK::missing lib/${abi}/libnetbridge.so"
+              exit 1
+            fi
+          done
+          echo "libnetbridge.so present for armeabi-v7a and arm64-v8a"
 
       - name: Run Android lint
         run: ./gradlew :android:app:lintDebug :android:vpn-service:lintDebug :android:gateway:lintDebug :android:receiver:lintDebug
