@@ -9,11 +9,11 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${repo_root}"
 
 echo "== CHRISTECH NETBRIDGE environment =="
-printf '%-18s' "java:"; (java -version 2>&1 | head -1) || echo "not installed"
-printf '%-18s' "cmake:"; (cmake --version 2>/dev/null | head -1) || echo "not installed"
-printf '%-18s' "ninja:"; (ninja --version 2>/dev/null) || echo "not installed"
-printf '%-18s' "clang-format:"; (clang-format --version 2>/dev/null || clang-format-18 --version 2>/dev/null) || echo "not installed"
-printf '%-18s' "g++:"; (g++ --version 2>/dev/null | head -1) || echo "not installed"
+printf '%-18s' "java:"; { java -version 2>&1 | head -1; } 2>/dev/null || echo "not installed"
+printf '%-18s' "cmake:"; { cmake --version 2>/dev/null | head -1; } || echo "not installed"
+printf '%-18s' "ninja:"; { ninja --version 2>/dev/null; } || echo "not installed"
+printf '%-18s' "clang-format:"; { clang-format --version 2>/dev/null || clang-format-18 --version 2>/dev/null; } || echo "not installed"
+printf '%-18s' "g++:"; { g++ --version 2>/dev/null | head -1; } || echo "not installed"
 printf '%-18s' "ANDROID_HOME:"; echo "${ANDROID_HOME:-unset}"
 printf '%-18s' "ANDROID_NDK_HOME:"; echo "${ANDROID_NDK_HOME:-unset}"
 
@@ -30,10 +30,10 @@ for key in ("agp", "kotlin", "compileSdk", "targetSdk", "minSdk", "ndk", "cmake"
     print(f"  {key}: {versions.get(key, 'MISSING')}")
 
 props = Path("gradle/wrapper/gradle-wrapper.properties").read_text(encoding="utf-8")
-gradle = re.search(r"gradle-([0-9.]+)-bin\\.zip", props)
+gradle = re.search(r"gradle-([0-9.]+)-bin[.]zip", props)
 print(f"  gradle wrapper: {gradle.group(1) if gradle else 'MISSING'}")
 
-checksum = re.search(r"^distributionSha256Sum=(\\w{64})$", props, re.M)
+checksum = re.search(r"^distributionSha256Sum=([0-9a-f]{64})$", props, re.M)
 print(f"  wrapper checksum pinned: {'yes' if checksum else 'NO'}")
 PY
 else

@@ -4,7 +4,7 @@ name: Native C++17
 
 on:
   push:
-    branches: [main, "arena/**"]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 

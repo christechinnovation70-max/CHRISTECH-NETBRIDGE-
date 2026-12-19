@@ -5,7 +5,7 @@ name: Build & Test
 
 on:
   push:
-    branches: [main, "arena/**"]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
