@@ -35,14 +35,27 @@ jobs:
         uses: gradle/actions/setup-gradle@v6.5.0
 
       - name: Build debug APK and run unit tests
+        shell: bash
         run: |
+          set +e
           ./gradlew \
             :android:app:assembleDebug \
             :android:app:testDebugUnitTest \
             :android:gateway:testDebugUnitTest \
             :android:receiver:testDebugUnitTest \
             :android:vpn-service:testDebugUnitTest \
-            --stacktrace
+            --stacktrace > /tmp/gradle.log 2>&1
+          code=$?
+          if [ "$code" -ne 0 ]; then
+            grep -n -E "(^e: |FAILED|What went wrong|Could not|error:|Caused by:|not found)" /tmp/gradle.log | head -25 | while IFS= read -r line; do
+              echo "::error title=Gradle::${line}"
+            done
+            echo "----- last 60 lines -----"
+            tail -60 /tmp/gradle.log
+          else
+            grep -E "BUILD SUCCESSFUL|tests completed" /tmp/gradle.log | tail -5
+          fi
+          exit "$code"
 
       - name: Upload test reports
         if: always()
