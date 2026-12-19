@@ -51,7 +51,7 @@ jobs:
             echo "----- last 60 lines -----"
             tail -60 /tmp/gradle.log
             echo "----- annotations -----"
-            grep -n -E "^e: |error:|What went wrong|Caused by:|Unresolved|Script compilation|FAILURE" /tmp/gradle.log | head -20 | while IFS= read -r line; do
+            awk '/What went wrong/{f=1} f{print; c++} c>30{exit}' /tmp/gradle.log | while IFS= read -r line; do
               clean="${line//%/%25}"; clean="${clean//$'\r'/ }"
               echo "::error title=Gradle::${clean}"
             done
