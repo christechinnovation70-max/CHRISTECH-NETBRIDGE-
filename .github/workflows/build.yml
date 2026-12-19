@@ -1,0 +1,63 @@
+name: Build & Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android build & tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6.5.0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6.5.0
+
+      - name: Build debug APK and run unit tests
+        run: |
+          ./gradlew \
+            :android:app:assembleDebug \
+            :android:app:testDebugUnitTest \
+            :android:gateway:testDebugUnitTest \
+            :android:receiver:testDebugUnitTest \
+            :android:vpn-service:testDebugUnitTest \
+            --stacktrace
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: android-test-reports
+          path: |
+            android/*/build/reports/tests/
+            android/*/build/test-results/
+          retention-days: 14
+
+      - name: Upload debug APK
+        if: success()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: netbridge-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          retention-days: 14
