@@ -4,12 +4,18 @@ plugins {
 
 android {
     namespace = "com.christech.netbridge.vpn"
-    compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdk =
+        libs.versions.compileSdk
+            .get()
+            .toInt()
 
     ndkVersion = libs.versions.ndk.get()
 
     defaultConfig {
-        minSdk = libs.versions.minSdk.get().toInt()
+        minSdk =
+            libs.versions.minSdk
+                .get()
+                .toInt()
         consumerProguardFiles("consumer-rules.pro")
 
         ndk {
