@@ -1,0 +1,25 @@
+name: CI smoke
+
+on:
+  push:
+    branches: [ "arena/**" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Report environment
+        run: |
+          echo "runner=${{ runner.os }}"
+          java -version 2>&1 | head -1
+          echo "ANDROID_HOME=${ANDROID_HOME:-unset}"
+          echo "NDK=${ANDROID_NDK_HOME:-unset}"
+          cmake --version | head -1
+          ninja --version
+          clang-format --version || clang-format-18 --version || true
+          echo "smoke ok"
