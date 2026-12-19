@@ -48,8 +48,12 @@ jobs:
           if ! git diff --quiet; then
             echo "Files that need formatting (./gradlew spotlessApply):"
             git diff --stat
-            echo "----- formatting diff -----"
-            git diff
+            {
+              echo "## Spotless formatting diff (run ./gradlew spotlessApply)"
+              echo '```diff'
+              git diff
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
             git diff --stat | head -20 | while IFS= read -r line; do
               echo "::error title=Spotless::${line//%/%25}"
             done
