@@ -3,15 +3,15 @@ plugins {
 }
 
 // Versions come from gradle/libs.versions.toml (single source of truth).
-private val compileSdkVersion = libs.versions.compileSdk.get().toInt()
-private val minSdkVersion = libs.versions.minSdk.get().toInt()
+private val catalogCompileSdk = libs.versions.compileSdk.get().toInt()
+private val catalogMinSdk = libs.versions.minSdk.get().toInt()
 
 android {
     namespace = "com.christech.netbridge.gateway"
-    compileSdk = compileSdkVersion
+    compileSdk = catalogCompileSdk
 
     defaultConfig {
-        minSdk = minSdkVersion
+        minSdk = catalogMinSdk
     }
 
     compileOptions {

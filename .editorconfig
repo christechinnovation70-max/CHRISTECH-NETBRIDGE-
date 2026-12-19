@@ -16,15 +16,21 @@ indent_size = 4
 indent_size = 4
 max_line_length = 120
 # ktlint configuration (used by Spotless).
-# Trailing commas are allowed; follow standard ktlint wrapping rules
-# (mirrors the Android "nowinandroid" reference project).
+# Trailing commas are allowed. Wrapping rules that would turn simple builder
+# expressions into multi-line chains are disabled, mirroring the Android
+# "nowinandroid" reference project.
 ij_kotlin_allow_trailing_comma = true
 ij_kotlin_allow_trailing_comma_on_call_site = true
 ktlint_function_naming_ignore_when_annotated_with = Test
-
-[{*.gradle.kts,*.kts}]
-# Keep Gradle Kotlin scripts readable with standard ktlint rules.
-max_line_length = 120
+ktlint_standard_binary-expression-wrapping = disabled
+ktlint_standard_chain-method-continuation = disabled
+ktlint_standard_class-signature = disabled
+ktlint_standard_condition-wrapping = disabled
+ktlint_standard_function-expression-body = disabled
+ktlint_standard_function-literal = disabled
+ktlint_standard_function-type-modifier-spacing = disabled
+ktlint_standard_multiline-loop = disabled
+ktlint_standard_function-signature = disabled
 
 [*.{c,cc,cpp,h,hpp}]
 indent_size = 4
