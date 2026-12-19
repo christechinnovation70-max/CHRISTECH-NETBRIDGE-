@@ -40,7 +40,18 @@ jobs:
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Build debug APK (Kotlin + C++17 via NDK/CMake)
-        run: ./gradlew :android:app:assembleDebug --stacktrace
+        shell: bash
+        run: |
+          set +e
+          ./gradlew :android:app:assembleDebug --stacktrace > /tmp/gradle.log 2>&1
+          code=$?
+          if [ "$code" -ne 0 ]; then
+            echo "----- error lines -----"
+            grep -n -E "^e: |error:|FAILED|What went wrong|Caused by:|Unresolved" /tmp/gradle.log | head -30
+            echo "----- last 60 lines -----"
+            tail -60 /tmp/gradle.log
+          fi
+          exit "$code"
 
       - name: Run Android lint
         run: ./gradlew :android:app:lintDebug :android:vpn-service:lintDebug :android:gateway:lintDebug :android:receiver:lintDebug
