@@ -32,3 +32,5 @@ include(":android:app")
 include(":android:gateway")
 include(":android:receiver")
 include(":android:vpn-service")
+
+// Temporary diagnostic: print plugin resolution repositories
