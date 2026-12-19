@@ -38,16 +38,24 @@ jobs:
         shell: bash
         run: |
           set +e
-          ./gradlew spotlessCheck --stacktrace > /tmp/spotless.log 2>&1
-          code=$?
-          if [ "$code" -ne 0 ]; then
-            echo "----- spotless violations -----"
-            grep -n -E "violations|Violations|^\s+[-+]|Run '\./gradlew spotlessApply'|What went wrong" /tmp/spotless.log | head -120
-            awk '/What went wrong/{f=1} f{print; c++} c>40{exit}' /tmp/spotless.log | while IFS= read -r line; do
+          ./gradlew spotlessApply --stacktrace > /tmp/spotless-apply.log 2>&1
+          apply_code=$?
+          if [ "$apply_code" -ne 0 ]; then
+            echo "spotlessApply failed:"
+            tail -40 /tmp/spotless-apply.log
+            exit "$apply_code"
+          fi
+          if ! git diff --quiet; then
+            echo "Files that need formatting (./gradlew spotlessApply):"
+            git diff --stat
+            echo "----- formatting diff -----"
+            git diff
+            git diff --stat | head -20 | while IFS= read -r line; do
               echo "::error title=Spotless::${line//%/%25}"
             done
+            exit 1
           fi
-          exit "$code"
+          echo "Spotless: all Kotlin/Gradle files are formatted correctly"
 
       - name: C++ formatting (clang-format 18)
         run: CLANG_FORMAT=clang-format-18 FORMAT_NATIVE_ONLY=1 ./scripts/check-format.sh
