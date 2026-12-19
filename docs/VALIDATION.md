@@ -33,7 +33,8 @@ schedules.
 | Quality → Workflows, YAML & shell scripts | ✅ success (actionlint 1.7.12, yamllint 1.38.0, shellcheck) |
 | Security → Secret detection (gitleaks) | ✅ success |
 | Security → OSV-Scanner (push/main job) | ✅ success |
-| Security → Dependency review / OSV PR scan | ⏭ skipped on push (PR-only by design) |
+| Security → Dependency review | ⚠️ non-blocking on PR #1 — API returned `Forbidden` because the repository Dependency graph setting is disabled (admin UI action required); job now `continue-on-error: true` |
+| Security → OSV-Scanner (pull request) | ✅ success on PR #1 |
 | CodeQL → Analyze (java-kotlin) | ✅ success |
 | CodeQL → Analyze (c-cpp) | ✅ success |
 

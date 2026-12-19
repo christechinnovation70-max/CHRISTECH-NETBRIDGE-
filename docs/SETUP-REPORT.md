@@ -115,7 +115,11 @@ to pass without an observed successful run.
 ## 5. Remaining limitations / unverified items
 
 - **Pull-request-only checks** (`Dependency review`, `OSV-Scanner PR`) were
-  skipped on branch pushes; they are configured and execute on pull requests.
+  skipped on branch pushes; on the first PR (PR #1) `OSV-Scanner PR` passed,
+  while `Dependency review` returned `Forbidden` because the repository's
+  **Dependency graph** setting is disabled and the sandbox token cannot enable
+  it. The job is therefore marked `continue-on-error: true` until an admin
+  enables Dependency graph (see `documentation/development/ci-cd.md`).
 - **Repository security settings** (secret scanning, push protection, Dependabot
   alerts, branch protection rules) require repository-admin UI access via a
   user token; the sandbox token lacks `administration`/security-settings

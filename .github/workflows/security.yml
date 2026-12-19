@@ -43,6 +43,10 @@ jobs:
   dependency-review:
     name: Dependency review (pull requests)
     if: github.event_name == 'pull_request'
+    # Requires the repository "Dependency graph" security setting to be enabled
+    # (Settings -> Code security). Until an admin enables it, the API returns
+    # 403 and this job would block PRs, so failures are non-blocking here.
+    continue-on-error: true
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
