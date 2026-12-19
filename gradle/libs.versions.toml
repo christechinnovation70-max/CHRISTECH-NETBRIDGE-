@@ -1,0 +1,48 @@
+# Single source of truth for every tool and dependency version.
+# Rationale for each pin lives in documentation/development/toolchain.md.
+# Dependabot (.github/dependabot.yml) keeps these versions current.
+
+[versions]
+# --- Build toolchain -------------------------------------------------------
+# AGP 9.3.3: tested with Gradle >= 9.5.0, JDK 17, API level 37 and NDK r27+.
+agp = "9.3.3"
+# Kotlin 2.4.21: KGP 2.4.x officially supports Gradle up to 9.7.x and AGP up to
+# 9.3.x. Kotlin 2.5.0 is intentionally avoided: GitHub CodeQL cannot analyse
+# Kotlin >= 2.4.30 metadata yet, which would silently remove Kotlin coverage.
+kotlin = "2.4.21"
+# Android SDK levels.
+compileSdk = "37"
+targetSdk = "37"
+minSdk = "24"
+# Android SDK Build-Tools shipped with AGP 9.3.x default configuration.
+buildTools = "36.0.0"
+# NDK r27c is preinstalled on GitHub-hosted ubuntu-24.04 runners, so no
+# ~600 MB download happens on every CI run.
+ndk = "27.3.13750724"
+# CMake version available in the Android SDK on GitHub-hosted runners.
+cmake = "3.31.5"
+
+# --- Android libraries -----------------------------------------------------
+# core-ktx 1.17.0 is stable and only requires compileSdk 36.
+androidxCore = "1.17.0"
+
+# --- Testing ---------------------------------------------------------------
+junit = "4.13.2"
+# GoogleTest 1.18.0 (native tests) is fetched by CMake FetchContent with a
+# pinned SHA-256: see native/CMakeLists.txt.
+
+# --- Formatting ------------------------------------------------------------
+spotless = "8.12.0"
+ktlint = "1.8.0"
+
+[libraries]
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
+junit = { module = "junit:junit", version.ref = "junit" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
+# Declared (apply false) in the root build so that built-in Kotlin in AGP 9.x
+# resolves Kotlin Gradle Plugin 2.4.21 for every module.
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
