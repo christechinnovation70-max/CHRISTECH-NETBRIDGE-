@@ -15,10 +15,16 @@ indent_size = 4
 [*.{kt,kts,java}]
 indent_size = 4
 max_line_length = 120
-# ktlint configuration (used by Spotless)
+# ktlint configuration (used by Spotless).
+# Trailing commas are allowed; follow standard ktlint wrapping rules
+# (mirrors the Android "nowinandroid" reference project).
 ij_kotlin_allow_trailing_comma = true
 ij_kotlin_allow_trailing_comma_on_call_site = true
 ktlint_function_naming_ignore_when_annotated_with = Test
+
+[{*.gradle.kts,*.kts}]
+# Keep Gradle Kotlin scripts readable with standard ktlint rules.
+max_line_length = 120
 
 [*.{c,cc,cpp,h,hpp}]
 indent_size = 4

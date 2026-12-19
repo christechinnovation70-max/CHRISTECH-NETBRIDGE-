@@ -4,18 +4,12 @@ plugins {
 
 android {
     namespace = "com.christech.netbridge.vpn"
-    compileSdk =
-        libs.versions.compileSdk
-            .get()
-            .toInt()
+    compileSdk = libs.versions.compileSdk.get().toInt()
 
     ndkVersion = libs.versions.ndk.get()
 
     defaultConfig {
-        minSdk =
-            libs.versions.minSdk
-                .get()
-                .toInt()
+        minSdk = libs.versions.minSdk.get().toInt()
         consumerProguardFiles("consumer-rules.pro")
 
         ndk {
@@ -25,7 +19,7 @@ android {
 
         externalNativeBuild {
             cmake {
-                // Release C++17 builds: keep code size small for low-end devices.
+                // C++17 flags for all native targets built through Gradle.
                 arguments += listOf("-DANDROID_STL=c++_shared")
                 cppFlags += listOf("-std=c++17", "-fexceptions", "-frtti")
             }
