@@ -2,20 +2,19 @@ plugins {
     alias(libs.plugins.android.library)
 }
 
+// Versions come from gradle/libs.versions.toml (single source of truth).
+private val compileSdkVersion = libs.versions.compileSdk.get().toInt()
+private val minSdkVersion = libs.versions.minSdk.get().toInt()
+private val ndkVersionPinned = libs.versions.ndk.get()
+private val cmakeVersion = libs.versions.cmake.get()
+
 android {
     namespace = "com.christech.netbridge.vpn"
-    compileSdk =
-        libs.versions.compileSdk
-            .get()
-            .toInt()
-
-    ndkVersion = libs.versions.ndk.get()
+    compileSdk = compileSdkVersion
+    ndkVersion = ndkVersionPinned
 
     defaultConfig {
-        minSdk =
-            libs.versions.minSdk
-                .get()
-                .toInt()
+        minSdk = minSdkVersion
         consumerProguardFiles("consumer-rules.pro")
 
         ndk {
@@ -40,7 +39,7 @@ android {
     externalNativeBuild {
         cmake {
             path = file("../../native/CMakeLists.txt")
-            version = libs.versions.cmake.get()
+            version = cmakeVersion
         }
     }
 }

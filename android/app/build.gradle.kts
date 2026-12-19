@@ -2,23 +2,19 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
+// Versions come from gradle/libs.versions.toml (single source of truth).
+private val compileSdkVersion = libs.versions.compileSdk.get().toInt()
+private val minSdkVersion = libs.versions.minSdk.get().toInt()
+private val targetSdkVersion = libs.versions.targetSdk.get().toInt()
+
 android {
     namespace = "com.christech.netbridge.app"
-    compileSdk =
-        libs.versions.compileSdk
-            .get()
-            .toInt()
+    compileSdk = compileSdkVersion
 
     defaultConfig {
         applicationId = "com.christech.netbridge"
-        minSdk =
-            libs.versions.minSdk
-                .get()
-                .toInt()
-        targetSdk =
-            libs.versions.targetSdk
-                .get()
-                .toInt()
+        minSdk = minSdkVersion
+        targetSdk = targetSdkVersion
         versionCode = 1
         versionName = "0.1.0"
     }
