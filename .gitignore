@@ -19,6 +19,7 @@ local.properties
 .env
 .env.*
 !.env.example
+!.env.sample
 *.jks
 *.keystore
 keystore.properties
