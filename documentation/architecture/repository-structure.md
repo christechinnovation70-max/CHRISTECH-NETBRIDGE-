@@ -46,10 +46,13 @@
 │   ├── format.sh                 clang-format + Spotless
 │   ├── check-format.sh           CI format verification
 │   ├── run-native-tests.sh       CMake + ctest (optional sanitizers)
+│   ├── build-host-jni.sh         host build of libnetbridge.so for JVM unit tests
+│   ├── build-android.sh          full Android validation chain
 │   └── verify-environment.sh     tool versions + pin consistency
 ├── docs/SETUP-REPORT.md          environment setup report
+├── docs/VALIDATION.md            latest validation results
 ├── gradle/libs.versions.toml     version catalog (single source of truth)
-├── gradle/wrapper/               Gradle 9.7.1 wrapper (SHA-256 pinned)
+├── gradle/wrapper/               Gradle 9.4.1 wrapper (SHA-256 pinned)
 ├── gradle.properties             Gradle/RAM settings
 ├── settings.gradle.kts           module includes + repositories
 ├── build.gradle.kts              root plugins + Spotless configuration

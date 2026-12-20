@@ -11,15 +11,15 @@ Every version is pinned in **one place per ecosystem**:
 
 | Component | Version | Why this exact version |
 |---|---|---|
-| **JDK** | 17 (Temurin) | Minimum and default JDK for AGP 9.3 (per AGP 9.3 compatibility table: JDK 17 minimum/default). Also the JVM bytecode target for Kotlin/Java sources (`JavaVersion.VERSION_17`, `JvmTarget.JVM_17`). |
-| **Gradle Wrapper** | 9.7.1 | AGP 9.3 requires Gradle ≥ 9.5.0. Kotlin Gradle Plugin 2.4.21 officially supports Gradle up to the 9.7 line; 9.7.1 is the latest patch on that line. Distribution SHA-256 is pinned (`acd53f1e…`). |
-| **Android Gradle Plugin** | 9.3.3 | Latest patch of the AGP 9.3 line; includes the D8/R8 bug fixes of 9.3.3. Tested with compileSdk 37, Build Tools 36.0.0, JDK 17, Gradle 9.5+. |
-| **Kotlin (KGP)** | 2.4.21 | KGP 2.4.x officially supports Gradle up to 9.7.x and AGP up to 9.3.x (Kotlin docs compatibility table). **Kotlin 2.5.0 is deliberately avoided:** the current GitHub CodeQL bundle cannot read Kotlin ≥ 2.4.30 metadata, which silently drops Kotlin from CodeQL coverage. |
+| **JDK** | 17 (Temurin) | Minimum and default JDK for AGP 9.2 (per the AGP compatibility table: JDK 17 minimum/default). Also the JVM bytecode target for Kotlin/Java sources (`JavaVersion.VERSION_17`, `JvmTarget.JVM_17`). |
+| **Gradle Wrapper** | 9.4.1 | AGP 9.2.1 requires Gradle ≥ 9.4.1 (its default is 9.4.1). KGP 2.4.20–2.4.21 officially supports Gradle 7.6.3–9.7.0, so 9.4.1 is inside the matrix. Distribution SHA-256 is pinned (`2ab2958f…`); the wrapper jar is the official Gradle 9.4.1 wrapper. |
+| **Android Gradle Plugin** | 9.2.1 | Highest AGP patch that is inside KGP 2.4.21's officially supported AGP range (8.5.2–9.3.1) *and* free of the AGP 9.3.0/9.3.1 lint crash on JDK 17 (Google issue 522845800 — `NoSuchMethodError: java.util.List.removeLast()` in the bundled IntelliJ parser, fixed only in AGP 9.3.2, which is above KGP 2.4.21's supported maximum). Supports compileSdk 37; minimum/default Gradle 9.4.1. |
+| **Kotlin (KGP)** | 2.4.21 | Compatibility matrix (Kotlin docs): KGP 2.4.20–2.4.21 supports Gradle 7.6.3–9.7.0 and AGP 8.5.2–9.3.1. **Kotlin 2.5.0 is deliberately avoided:** CodeQL bundle 2.27.7 (shipped by `codeql-action` v4.39.7) cannot analyse Kotlin ≥ 2.4.30 metadata, which would drop Kotlin from CodeQL coverage. |
 | **AGP built-in Kotlin** | on by default | AGP 9 compiles Kotlin itself; the `org.jetbrains.kotlin.android` plugin is incompatible and intentionally absent. KGP is aligned by declaring `org.jetbrains.kotlin.jvm` (apply false) in the root build. |
-| **compileSdk / targetSdk** | 37 | Maximum API level supported by AGP 9.3; matches current AndroidX releases. |
+| **compileSdk / targetSdk** | 37 | Maximum API level supported by AGP 9.2; matches current AndroidX releases. |
 | **minSdk** | 24 (Android 7.0) | Broad device reach including older, low-end phones; all APIs used are available from API 24. |
 | **Build Tools** | 36.0.0 (AGP default) | AGP default; present on GitHub-hosted runners. Not overridden. |
-| **Android NDK** | 27.3.13750724 (r27c) | Preinstalled on `ubuntu-24.04` GitHub runners (the runner's default NDK), so CI does not download ~600 MB per run. r27 is an LTS-style mainline release compatible with AGP 9. |
+| **Android NDK** | 27.3.13750724 (r27c) | Preinstalled on `ubuntu-24.04` GitHub runners, so CI does not download ~600 MB per run. r27 is compatible with AGP 9.x; the AGP default (r28.2) is not preinstalled on the runner image. |
 | **CMake (Android SDK)** | 3.31.5 | Preinstalled Android SDK CMake package on `ubuntu-24.04` runners (also 4.1.2 available; 3.31.5 avoids CMake 4.x policy changes). Host CI uses cmake 3.31.6. |
 | **C++ standard** | C++17 | Project requirement; enforced in `native/CMakeLists.txt` (`CXX_STANDARD 17`, extensions off) and in Gradle CMake flags. |
 | **Ninja** | 1.13.2 (runner) | Preinstalled; used by both Gradle externalNativeBuild and host native builds. |
@@ -32,15 +32,46 @@ Every version is pinned in **one place per ecosystem**:
 | **actionlint** | 1.7.12 (SHA-256 pinned) | Workflow static analysis in the Quality job. |
 | **shellcheck / yamllint** | runner-provided / 1.38.0 | Script and YAML linting. |
 
+## Compatibility matrix (source of truth)
+
+Kotlin Gradle Plugin compatibility table (kotlinlang.org, "Configure a Gradle
+project") for the pinned KGP **2.4.21**:
+
+| KGP | Gradle min–max | AGP min–max |
+|---|---|---|
+| 2.5.0 | 8.14–9.8.1 | 8.8.2–9.4.1 |
+| **2.4.20–2.4.21** | **7.6.3–9.7.0** | **8.5.2–9.3.1** |
+| 2.4.0–2.4.10 | 7.6.3–9.5.0 | 8.5.2–9.1.0 |
+
+AGP compatibility (developer.android.com release notes):
+
+| AGP | Min/default Gradle | Build Tools | JDK | Max API |
+|---|---|---|---|---|
+| 9.5.x | 9.6.0 | 36.0.0 | 17 | 37 |
+| 9.3.x | 9.5.0 | 36.0.0 | 17 | 37 |
+| **9.2.x** | **9.4.1** | **36.0.0** | **17** | **37** |
+
+Chosen combination: **KGP 2.4.21 + AGP 9.2.1 + Gradle 9.4.1**. Every pair in
+that triple is inside the officially published supported range:
+Gradle 9.4.1 ∈ [7.6.3, 9.7.0] and AGP 9.2.1 ∈ [8.5.2, 9.3.1].
+
 ## Why not the absolute newest of everything?
 
-- **Kotlin 2.5.0** would sideline CodeQL analysis of all Kotlin code.
-- **AGP 9.5.x** requires Gradle ≥ 9.6 and is newer than the range officially
-  supported by Kotlin 2.4.21. Staying on AGP 9.3.3 + Gradle 9.7.1 keeps every
-  component inside its mutually documented compatibility window.
-- **Gradle 9.8+** is outside KGP 2.4.21's officially supported range (max 9.7.x).
+- **Kotlin 2.5.0** would sideline CodeQL analysis of all Kotlin code
+  (CodeQL 2.27.7 supports Kotlin < 2.4.30; support for 2.5.0 was rolled back
+  upstream in github/codeql#23167).
+- **AGP 9.3.0 / 9.3.1** crash Android lint on JDK 17 (Google issue 522845800,
+  fixed in 9.3.2). **AGP 9.3.2+ / 9.4.x / 9.5.x** are newer than the AGP maximum
+  officially supported by KGP 2.4.21 (9.3.1). With Kotlin 2.4.21 pinned for
+  CodeQL, AGP 9.2.1 is the highest AGP line that satisfies both constraints.
+- **Gradle 9.4.2+ / 9.5+** are newer than AGP 9.2.1's default line and closer
+  to the top of KGP 2.4.21's supported Gradle range (9.7.0); 9.4.1 is the exact
+  minimum/default Gradle version for AGP 9.2.1 and inside the KGP range.
 - **NDK r29/r30** are present on runners but are newer than needed and would
   change ABI/toolchain behaviour; r27c is the runner default and fully supported.
+
+When CodeQL adds Kotlin 2.5.0 support, the upgrade path is
+Kotlin 2.5.0 + AGP 9.4.1 + Gradle 9.8.1 (top of the KGP 2.5.0 supported range).
 
 ## AndroidX policy for low-end devices
 

@@ -1,8 +1,9 @@
 # System architecture (environment stage)
 
 > At the environment stage the modules contain **minimal, testable
-> foundations** (placeholder facades and genuine low-level utilities). Nothing
-> here claims a complete NETBRIDGE feature.
+> foundations** (placeholder facades, a working JNI call into `libnetbridge.so`
+> and genuine low-level utilities). Nothing here claims a complete NETBRIDGE
+> feature.
 
 ## Module map
 
@@ -46,7 +47,7 @@ backend/database           Future: PostgreSQL schema + migrations
 | `android/app` | `com.christech.netbridge.app` | Manifest, app name resource, dependency wiring |
 | `android/gateway` | `com.christech.netbridge.gateway` | `GatewayModule` placeholder facade + test |
 | `android/receiver` | `com.christech.netbridge.receiver` | `ReceiverModule` placeholder facade + test |
-| `android/vpn-service` | `com.christech.netbridge.vpn` | `BridgeEngine` placeholder facade + test, CMake/NDK integration producing `libnetbridge.so` |
+| `android/vpn-service` | `com.christech.netbridge.vpn` | `NativeBridge` (JNI declarations, `System.loadLibrary("netbridge")`) + `BridgeEngine` calling `nativeVersion()`/`nativeLibraryName()` + JNI test, CMake/NDK integration producing `libnetbridge.so` |
 
 ## Native component responsibilities
 
@@ -56,7 +57,7 @@ backend/database           Future: PostgreSQL schema + migrations
 | `netbridge_networking` | static | `Endpoint::parse` (strict host:port validation), `FrameCodec` (4-byte BE length prefix, 1 MiB cap), `ReconnectPolicy` (capped exponential backoff) |
 | `netbridge_transport` | static | Error-code → message mapping placeholder |
 | `netbridge_tunnel` | static | `TunnelState` enum + `toString` |
-| `netbridge` (JNI, Android only) | shared | `Java_com_christech_netbridge_vpn_NativeBridge_nativeVersion` |
+| `netbridge` (JNI) | shared | `Java_com_christech_netbridge_vpn_NativeBridge_nativeVersion`, `..._nativeLibraryName`; built for Android ABIs by Gradle and for the host JVM by `scripts/build-host-jni.sh` |
 
 ## Build topology
 

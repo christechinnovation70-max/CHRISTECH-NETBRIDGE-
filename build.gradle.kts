@@ -31,3 +31,19 @@ spotless {
         endWithNewline()
     }
 }
+
+// JNI for JVM unit tests.
+//
+// Android unit tests run on the host JVM, which cannot load the ARM libraries
+// packaged in the APK. `scripts/build-host-jni.sh` builds the same JNI sources
+// (native/jni) for the host into native/build/host-jni; adding that directory to
+// java.library.path lets the Kotlin tests call the real native function.
+val hostJniDir = layout.projectDirectory.dir("native/build/host-jni").asFile
+
+subprojects {
+    tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+        val current = System.getProperty("java.library.path").orEmpty()
+        val dirs = listOf(hostJniDir.absolutePath, current).filter { it.isNotEmpty() }
+        systemProperty("java.library.path", dirs.joinToString(File.pathSeparator))
+    }
+}

@@ -79,7 +79,10 @@ jobs:
       - name: Run Android lint
         run: ./gradlew :android:app:lintDebug :android:vpn-service:lintDebug :android:gateway:lintDebug :android:receiver:lintDebug
 
-      - name: Run Kotlin unit tests
+      - name: Build host JNI library for JVM tests
+        run: ./scripts/build-host-jni.sh
+
+      - name: Run Kotlin unit tests (including JNI calls into libnetbridge.so)
         run: |
           ./gradlew \
             :android:app:testDebugUnitTest \

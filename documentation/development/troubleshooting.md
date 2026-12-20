@@ -23,6 +23,15 @@ In AGP 9 the `ndk { abiFilters ... }` block lives inside
 - Do not mix `c++_static` across multiple `.so` files; `vpn-service` uses
   `c++_shared` deliberately.
 
+### Kotlin unit tests fail with `UnsatisfiedLinkError: no netbridge in java.library.path`
+The JVM tests call the real JNI functions. Build the host library first:
+`./scripts/build-host-jni.sh` (requires a JDK so that `jni.h` is available).
+CI runs it automatically before `testDebugUnitTest`.
+
+### `Could not find com.android.tools.build:gradle:9.2.1` or similar
+Check the network/proxy; all versions are pinned in
+`gradle/libs.versions.toml`. Do not "fix" resolution by changing versions.
+
 ### Native tests fail to fetch GoogleTest
 `native/CMakeLists.txt` fetches GoogleTest from
 `https://codeload.github.com/google/googletest/tar.gz/refs/tags/v1.18.0` with a
@@ -42,6 +51,16 @@ clang-tidy-18 -p native/build/tidy $(git ls-files 'native/*/src/*.cpp' 'native/*
 ```
 Review `.clang-tidy`; only add a `-check` disable with a comment justifying it.
 
+### Dependency review fails with `Forbidden` (HTTP 403)
+The action calls `GET /repos/{owner}/{repo}/dependency-graph/compare/{base}...{head}`.
+A 403 can mean the repository **Dependency graph** setting is off, a token
+rate limit, or insufficient token permissions; it is not always a disabled
+feature. The job's "Check Dependency graph access" step probes the same
+endpoint first and prints the HTTP status plus GitHub's message. Enable
+Dependency graph at `https://github.com/<owner>/<repo>/settings/security_analysis`
+if it is off, then re-run the job. The check is **not** suppressed: a 403 fails
+the PR until the access problem is resolved.
+
 ### Spotless fails on Kotlin formatting
 Formatting rules come from `.editorconfig` + ktlint 1.8.0. In a full checkout:
 `./gradlew spotlessApply`. In the Arena sandbox without a JDK, ask Arena to
@@ -55,7 +74,7 @@ EOF).
 
 ### Gradle wrapper validation fails
 The `gradle-wrapper.jar` must match Gradle's published checksums. The wrapper in
-this repo was taken from the official Gradle 9.7.1 wrapper (`gradle/actions
+this repo was taken from the official Gradle 9.4.1 wrapper (`gradle/actions
 wrapper-validation` verifies it on every run). Do not replace it manually.
 
 ### Android lint fails on a new API

@@ -9,7 +9,10 @@ preinstalled; locally you need only what is listed per section.
 # Build the debug APK (compiles Kotlin and the C++17 native library for armeabi-v7a + arm64-v8a)
 ./gradlew :android:app:assembleDebug
 
-# Run all Kotlin unit tests
+# Build the host JNI library used by the JVM unit tests (needs a JDK for jni.h)
+./scripts/build-host-jni.sh
+
+# Run all Kotlin unit tests (includes real JNI calls into libnetbridge.so)
 ./gradlew :android:app:testDebugUnitTest \
           :android:gateway:testDebugUnitTest \
           :android:receiver:testDebugUnitTest \
@@ -65,7 +68,9 @@ CLANG_FORMAT=clang-format-18 FORMAT_NATIVE_ONLY=1 ./scripts/check-format.sh
 ## Cross-cutting test layout
 
 - `native/*/tests/` — GoogleTest unit tests (compiled by CMake, run via ctest).
-- `android/*/src/test/` — JUnit 4 Kotlin unit tests.
+- `android/*/src/test/` — JUnit 4 Kotlin unit tests. `BridgeEngineTest` calls
+  the real JNI functions; the host library comes from `scripts/build-host-jni.sh`
+  (`native/build/host-jni`, added to `java.library.path` by the root build).
 - `tests/unit/`, `tests/integration/`, `tests/security/` — placeholders for
   cross-module tests (see `tests/README.md`).
 

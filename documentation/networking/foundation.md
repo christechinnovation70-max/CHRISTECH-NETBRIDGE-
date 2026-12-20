@@ -24,6 +24,13 @@ constraints that apply. No custom cryptography will be implemented.
 - No jitter built in (callers apply jitter with a CSPRNG); no clocks or I/O.
 - Used by the future connection manager for automatic reconnection.
 
+### JNI bridge (`native/jni`, `libnetbridge.so`)
+- Built for Android ABIs `armeabi-v7a` and `arm64-v8a` by Gradle/NDK and for the
+  host JVM by `scripts/build-host-jni.sh` (used by unit tests).
+- Exposes `NativeBridge.nativeVersion()` and `NativeBridge.nativeLibraryName()`
+  only — enough to prove the Kotlin → JNI → C++17 path end to end. No tunnel,
+  transport or pairing functions are exposed yet.
+
 ### Tunnel session state (`netbridge::tunnel::TunnelState`)
 - `stopped → starting → connected → (reconnecting) → stopping | failed`.
 - Mirrors the Android `VpnService` lifecycle so the Kotlin layer can map states

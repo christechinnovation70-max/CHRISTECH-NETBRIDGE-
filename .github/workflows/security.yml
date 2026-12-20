@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: security-${{ github.ref }}
@@ -43,16 +44,36 @@ jobs:
   dependency-review:
     name: Dependency review (pull requests)
     if: github.event_name == 'pull_request'
-    # Requires the repository "Dependency graph" security setting to be enabled
-    # (Settings -> Code security). Until an admin enables it, the API returns
-    # 403 and this job would block PRs, so failures are non-blocking here.
-    continue-on-error: true
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: write
     steps:
+      - name: Check Dependency graph access
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REPO: ${{ github.repository }}
+          SETTINGS_URL: ${{ github.server_url }}/${{ github.repository }}/settings/security_analysis
+        run: |
+          # The review below calls GET /repos/{owner}/{repo}/dependency-graph/compare.
+          # Probe the same endpoint with the job token so an access failure is
+          # reported with its real HTTP status and GitHub's own message instead of
+          # the action's generic "Forbidden" text. Never mask a failure here.
+          http=$(curl -sS -o /tmp/dep-compare.json -w '%{http_code}' \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "${GITHUB_API_URL}/repos/${REPO}/dependency-graph/compare/${BASE_SHA}...${HEAD_SHA}" || echo 000)
+          echo "dependency-graph compare probe: HTTP ${http}"
+          if [ "${http}" != "200" ]; then
+            echo "::warning title=Dependency graph probe::HTTP ${http} - $(head -c 300 /tmp/dep-compare.json)"
+            echo "Ensure Dependency graph is enabled at ${SETTINGS_URL} and that the job token has contents: read."
+          fi
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -30,6 +30,7 @@ include(Sanitizers)
 option(NETBRIDGE_BUILD_TESTS "Build native unit tests (host builds only)" OFF)
 option(NETBRIDGE_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" ON)
 option(NETBRIDGE_ENABLE_SANITIZERS "Enable ASan + UBSan for native targets" OFF)
+option(NETBRIDGE_BUILD_HOST_JNI "Build the JNI library for the host JVM (for Kotlin unit tests)" OFF)
 
 if(ANDROID)
     set(NETBRIDGE_BUILD_TESTS OFF CACHE BOOL "Native tests are not built for Android" FORCE)
@@ -43,7 +44,7 @@ add_subdirectory(networking)
 add_subdirectory(transport)
 add_subdirectory(tunnel)
 
-if(ANDROID)
+if(ANDROID OR NETBRIDGE_BUILD_HOST_JNI)
     add_subdirectory(jni)
 endif()
 

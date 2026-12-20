@@ -6,10 +6,10 @@ to full commit SHAs. They run on pull requests and relevant pushes.
 
 | Workflow | File | Triggers | What it does |
 |---|---|---|---|
-| **Build & Test** | `.github/workflows/build.yml` | PRs, pushes to `main`, manual | Wrapper validation → JDK 17 → Gradle cache → `assembleDebug` (Kotlin + NDK/CMake for `armeabi-v7a`, `arm64-v8a`) → Android lint → all Kotlin unit tests → uploads APK + reports |
-| **Native C++17** | `.github/workflows/native.yml` | PRs, pushes to `main`, manual | CMake configure validation → build & run GoogleTest suite with ASan + UBSan → clang-tidy 18 → clang-format check |
+| **Build & Test** | `.github/workflows/build.yml` | PRs, pushes to `main`, manual | Wrapper validation → JDK 17 → Gradle cache → `assembleDebug` (Kotlin + NDK/CMake for `armeabi-v7a`, `arm64-v8a`) → Android lint → host JNI build (`scripts/build-host-jni.sh`) → all Kotlin unit tests (including real JNI calls into `libnetbridge.so`) → uploads APK + reports |
+| **Native C++17** | `.github/workflows/native.yml` | PRs, pushes to `main`, manual | CMake configure validation → build & run GoogleTest suite with ASan + UBSan → host JNI library build → clang-tidy 18 → clang-format check |
 | **Quality** | `.github/workflows/quality.yml` | PRs, pushes to `main`, manual | Spotless (`spotlessCheck`) → clang-format → actionlint (pinned binary, checksum verified) → yamllint → shellcheck |
-| **Security** | `.github/workflows/security.yml` | PRs, pushes to `main`, weekly, manual | gitleaks secret detection → Dependency Review (PRs; non-blocking until the repository Dependency graph setting is enabled) → OSV-Scanner (scheduled/PR) |
+| **Security** | `.github/workflows/security.yml` | PRs, pushes to `main`, weekly, manual | gitleaks secret detection → Dependency graph access probe + Dependency Review (PRs, blocking) → OSV-Scanner (scheduled/PR) |
 | **CodeQL** | `.github/workflows/codeql.yml` | PRs to `main`, pushes to `main`, weekly, manual | `java-kotlin` (manual Gradle build) + `c-cpp` (`build-mode: none`) |
 
 ## Workflow design notes
@@ -25,6 +25,15 @@ to full commit SHAs. They run on pull requests and relevant pushes.
   requires a build; `build-mode: none` excludes Kotlin files.
 - **gitleaks** scans full history (`fetch-depth: 0`) and uses `.gitleaks.toml`
   to allowlist placeholder templates.
+- **Dependency review** has a preflight step that calls the same
+  `dependency-graph/compare` endpoint with the job token and prints the HTTP
+  status plus GitHub's message, because the action's own error text ("Forbidden")
+  does not distinguish a disabled Dependency graph from a rate limit or token
+  problem. The review itself is **not** wrapped in `continue-on-error`.
+- **Build & Test** builds the host JNI library before the Kotlin unit tests so
+  `BridgeEngineTest` exercises the real `nativeVersion()`/`nativeLibraryName()`
+  JNI calls; `android/vpn-service` still packages the NDK-built
+  `libnetbridge.so` for `armeabi-v7a` and `arm64-v8a`.
 
 ## Artifacts
 
@@ -39,10 +48,10 @@ to full commit SHAs. They run on pull requests and relevant pushes.
 These require repository-admin permission and cannot be created from files:
 
 1. **Settings → Code security:** enable *Dependency graph* (required by the
-   Dependency Review job — until enabled it reports `Forbidden` and is
-   non-blocking), *Secret scanning*, *Push protection*, *Dependabot alerts*,
-   *Dependabot security updates*, and *Code scanning* (default setup OFF — the
-   CodeQL workflow provides advanced setup).
+   Dependency Review job — the job is blocking and probes the compare endpoint
+   first to report the real HTTP status), *Secret scanning*, *Push protection*,
+   *Dependabot alerts*, *Dependabot security updates*, and *Code scanning*
+   (default setup OFF — the CodeQL workflow provides advanced setup).
 2. **Settings → Branches:** protect `main`; require the checks
    `Android build & Kotlin tests`, `CMake configure, C++17 tests & clang-tidy`,
    `Formatting (Spotless + clang-format)`, `Workflows, YAML & shell scripts`,

@@ -41,6 +41,9 @@ jobs:
       - name: Build and run native unit tests (ASan + UBSan)
         run: ./scripts/run-native-tests.sh --clean --sanitizers
 
+      - name: Build host JNI library (same sources as the Android .so)
+        run: ./scripts/build-host-jni.sh --clean
+
       - name: Upload native test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

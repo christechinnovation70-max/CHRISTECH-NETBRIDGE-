@@ -1,12 +1,17 @@
 package com.christech.netbridge.vpn
 
 /**
- * Placeholder facade for the future native networking engine.
+ * Entry point to the native networking engine packaged in `libnetbridge.so`.
  *
- * The real implementation will load `libnetbridge.so` and delegate to the
- * C++17 modules under `native/`. This class exists so the development
- * environment can be compiled and tested end-to-end.
+ * The library is built from `native/` for `armeabi-v7a` and `arm64-v8a` (via
+ * the Android NDK) and, for JVM unit tests, for the host machine. At this
+ * milestone it exposes the native version and library identity through JNI;
+ * tunnel, transport and pairing functions are added in later milestones.
  */
 class BridgeEngine {
-    fun version(): String = "0.1.0-dev"
+    /** Version reported by the native library. */
+    fun version(): String = NativeBridge.nativeVersion()
+
+    /** Name of the native library that answered the call. */
+    fun libraryName(): String = NativeBridge.nativeLibraryName()
 }

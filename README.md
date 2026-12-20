@@ -30,8 +30,8 @@ compilation performed by **GitHub Actions**.
 | Tool | Version | Where it is pinned |
 |---|---|---|
 | JDK | **17** (Temurin) | `.github/workflows/*.yml`, `build.gradle.kts` |
-| Gradle Wrapper | **9.7.1** (SHA-256 verified) | `gradle/wrapper/gradle-wrapper.properties` |
-| Android Gradle Plugin | **9.3.3** | `gradle/libs.versions.toml` |
+| Gradle Wrapper | **9.4.1** (SHA-256 verified) | `gradle/wrapper/gradle-wrapper.properties` |
+| Android Gradle Plugin | **9.2.1** | `gradle/libs.versions.toml` |
 | Kotlin (KGP) | **2.4.21** | `gradle/libs.versions.toml` |
 | compileSdk / targetSdk | **37** | `gradle/libs.versions.toml` |
 | minSdk | **24** (Android 7.0) | `gradle/libs.versions.toml` |

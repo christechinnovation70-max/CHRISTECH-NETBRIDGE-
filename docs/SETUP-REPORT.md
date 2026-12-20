@@ -1,145 +1,140 @@
 # CHRISTECH NETBRIDGE — Development Environment Setup Report
 
-Date: 2026-12-19 (UTC) · Branch: `arena/873662ee-christech-netbridge`
-Commit validated: `2ab5e05` (branch tip at validation time)
+Date: 2026-12-20 (UTC, correction pass) · Branch: `arena/873662ee-christech-netbridge`
+PR: [#1](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/pull/1)
+Latest validation results: `docs/VALIDATION.md`
 
-## 1. What was built
+## 1. Status of every component (implemented / tested / planned / placeholder)
 
-A complete, reproducible, automated development environment for CHRISTECH
-NETBRIDGE on top of an empty repository (previously only `README.md`).
+The table below replaces the earlier summary so that the status of each
+component is unambiguous. "Implemented" means real code exists; "Tested" lists
+the evidence that exercises it; "Planned" means only design/documentation
+exists; "Placeholder" means a deliberately minimal stub kept so the build
+graph compiles and links.
 
-- **Android/Kotlin** multi-module Gradle project: `android/app`, `android/gateway`,
-  `android/receiver`, `android/vpn-service`.
-- **Native C++17** CMake project under `native/` (common, networking, transport,
-  tunnel, JNI bridge) with a real JNI shared library `libnetbridge.so` built by
-  Gradle through the Android NDK for `armeabi-v7a` and `arm64-v8a`.
-- **Working foundation code (not empty placeholders):**
-  `Endpoint::parse` (strict host:port validation), `FrameCodec` (big-endian
-  length-prefixed framing with 1 MiB cap), `ReconnectPolicy` (capped exponential
-  backoff), `TunnelState`, `Status`, version exposure over JNI; Kotlin module
-  facades `BridgeEngine`, `GatewayModule`, `ReceiverModule` with JUnit tests.
-- **CI/CD:** 5 workflows (Build & Test, Native C++17, Quality, Security, CodeQL)
-  on GitHub-hosted `ubuntu-24.04` runners, SHA-pinned actions, least-privilege
-  permissions, concurrency groups, artifacts.
-- **Security automation:** gitleaks, dependency review, OSV-Scanner, CodeQL
-  (Java/Kotlin with manual Gradle build; C/C++), Dependabot config, `.gitleaks.toml`,
-  `.env.example`/`.env.sample`, `.gitignore`, SHA-256 pinned Gradle wrapper and
-  GoogleTest tarball, wrapper validation.
-- **Productivity:** `.editorconfig`, `.clang-format`, `.clang-tidy`, Spotless +
-  ktlint, scripts (`format.sh`, `check-format.sh`, `run-native-tests.sh`,
-  `build-android.sh`, `verify-environment.sh`), optional `.githooks/pre-commit`,
-  issue forms, PR template, label/milestone guidance.
-- **Documentation:** README, DEVELOPMENT.md (phone-first workflow), CONTRIBUTING,
-  SECURITY, architecture, networking, security threat model + secure coding
-  guidelines, toolchain rationale, build/test, CI/CD, dependency management,
-  troubleshooting, roadmap, repository structure.
+| Component | Status | Evidence / notes |
+|---|---|---|
+| Gradle multi-module build (`android/app`, `gateway`, `receiver`, `vpn-service`) | **Implemented + tested** | CI Build & Test: `assembleDebug`, lint, unit tests |
+| Native C++17 libraries (`native/common`, `networking`, `transport`, `tunnel`) | **Implemented + tested** | GoogleTest suite (27 cases) run on host and in CI with ASan+UBSan; clang-tidy 0 findings |
+| `Endpoint::parse` (strict host:port validation incl. bracketed IPv6) | **Implemented + tested** | `native/networking/tests/endpoint_test.cpp` |
+| `FrameCodec` (4-byte BE length prefix, 1 MiB cap) | **Implemented + tested** | `native/networking/tests/frame_codec_test.cpp` |
+| `ReconnectPolicy` (capped exponential backoff) | **Implemented + tested** | `native/networking/tests/reconnect_policy_test.cpp` |
+| `Status` (no-exception error type), `version()` | **Implemented + tested** | `native/common/tests/version_test.cpp` |
+| `TunnelState` enum + `toString` | **Implemented + tested** | `native/tunnel/tests/tunnel_state_test.cpp` |
+| `transport::describeError` error-code → message mapping | **Implemented (small) + tested** | `native/transport/tests/transport_errors_test.cpp`; real TLS/Noise layers are **planned** (M2) |
+| JNI library `libnetbridge.so` (Android ABIs) | **Implemented + verified in APK** | Build & Test checks `lib/armeabi-v7a/libnetbridge.so` and `lib/arm64-v8a/libnetbridge.so` inside the debug APK |
+| JNI host build for JVM tests (`scripts/build-host-jni.sh`) | **Implemented + tested** | CI builds it and runs `BridgeEngineTest`, which calls `nativeVersion()` / `nativeLibraryName()` |
+| Kotlin `NativeBridge` (`System.loadLibrary("netbridge")`, `external fun`) | **Implemented + tested** | `android/vpn-service/src/test/.../BridgeEngineTest.kt` |
+| Kotlin `BridgeEngine` (delegates `version()` / `libraryName()` to JNI) | **Implemented + tested** | `BridgeEngineTest`; `AppWiringTest` |
+| Kotlin `GatewayModule`, `ReceiverModule` | **Placeholder facades + trivial tests** | Only expose a stable `NAME` constant; no gateway/receiver behaviour yet (M4) |
+| Android `MainActivity` | **Minimal launcher** | Shows module names + native version; real UI is **planned** (M1) |
+| Android `VpnService` implementation | **Planned** (M3) | Not implemented; no traffic forwarding, no routing rules |
+| Secure pairing, key management, device auth | **Planned** (M1) | Documented approaches only; no invented cryptography |
+| Encrypted transport (TLS 1.3 / Noise) | **Planned** (M2) | Decision pending; no code |
+| Cloud services (`cloud/authentication`, `coordination`, `relay`) | **Placeholder READMEs only** | Out of scope for the environment milestone |
+| Backend (`backend/api`, `database`) | **Placeholder READMEs only** | Out of scope for the environment milestone |
+| Cross-module `tests/{unit,integration,security}` | **Placeholder READMEs only** | Native and module tests live next to their code |
+| CI/CD workflows (5) | **Implemented + run on PR #1** | See `docs/VALIDATION.md` for the latest run links |
+| Security automation (gitleaks, Dependency Review, OSV, CodeQL, Dependabot) | **Implemented + run on PR #1** | Dependency Review is blocking; see section 4 |
+| Formatting / lint tooling (Spotless+ktlint, clang-format/tidy, actionlint, yamllint, shellcheck) | **Implemented + run in CI** | Green on the validated commit |
+| Documentation set | **Implemented** | README, DEVELOPMENT, CONTRIBUTING, SECURITY, architecture/networking/security/development docs |
 
-## 2. Pinned toolchain
+## 2. Pinned toolchain (compatibility-aligned)
+
+The triple **Kotlin 2.4.21 + AGP 9.2.1 + Gradle 9.4.1** is inside the officially
+published compatibility matrix (Kotlin docs: KGP 2.4.20–2.4.21 supports Gradle
+7.6.3–9.7.0 and AGP 8.5.2–9.3.1; AGP 9.2.1 requires/defaults Gradle 9.4.1).
+Full matrix and upgrade path: `documentation/development/toolchain.md`.
 
 | Component | Pin | Reason |
 |---|---|---|
-| JDK | 17 (Temurin) | AGP 9.3 minimum/default; bytecode target 17 |
-| Gradle Wrapper | 9.7.1 + SHA-256 | AGP 9.3 needs ≥ 9.5; inside KGP 2.4.21 supported range (≤ 9.7.x) |
-| Android Gradle Plugin | 9.3.3 | Latest 9.3 patch, includes R8/D8 fixes; supports compileSdk 37 |
-| Kotlin (KGP) | 2.4.21 | Supported with Gradle ≤ 9.7.x and AGP ≤ 9.3.x; avoids Kotlin 2.5 because CodeQL cannot analyse Kotlin ≥ 2.4.30 metadata yet |
-| compileSdk / targetSdk | 37 | AGP 9.3 max API |
+| JDK | 17 (Temurin) | AGP 9.2 minimum/default; bytecode target 17 |
+| Gradle Wrapper | 9.4.1 + SHA-256 + official 9.4.1 wrapper jar | AGP 9.2.1 minimum/default; inside KGP 2.4.21 range (7.6.3–9.7.0) |
+| Android Gradle Plugin | 9.2.1 | Highest AGP inside KGP 2.4.21's supported range that is free of the AGP 9.3.0/9.3.1 lint crash on JDK 17 (issue 522845800, fixed in 9.3.2) |
+| Kotlin (KGP) | 2.4.21 | Supported with Gradle 7.6.3–9.7.0 / AGP 8.5.2–9.3.1; avoids Kotlin 2.5.0 because CodeQL bundle 2.27.7 only supports Kotlin < 2.4.30 |
+| compileSdk / targetSdk | 37 | AGP 9.2 max API |
 | minSdk | 24 | Low-end/older Android 7.0+ devices |
+| Build Tools | 36.0.0 | AGP 9.2 default |
 | NDK | 27.3.13750724 (r27c) | Preinstalled on GitHub ubuntu-24.04 runners |
-| CMake | 3.31.5 (Android SDK), host 3.31.6 | Preinstalled on runners |
-| C++ | C++17 | Required; enforced in CMake and Gradle flags |
+| CMake | 3.31.5 (Android SDK), host 3.31.x | Preinstalled on runners |
+| C++ | C++17 | Enforced in CMake and Gradle flags |
 | GoogleTest | 1.18.0 + SHA-256 | Hash-pinned FetchContent |
-| AndroidX core-ktx | 1.17.0 | Stable, minimal dependency surface; builds against compileSdk 37 (verified in CI) |
-| JUnit | 4.13.2 | Standard unit tests |
+| AndroidX core-ktx | 1.17.0 | Minimal dependency surface; builds against compileSdk 37 |
+| JUnit | 4.13.2 | Unit tests |
 | Spotless / ktlint | 8.12.0 / 1.8.0 | Formatting |
 | clang-format / clang-tidy | 18 | Runner-provided |
 | actionlint | 1.7.12 + SHA-256 | Workflow lint |
 | shellcheck / yamllint | runner / 1.38.0 | Script/YAML lint |
 
-Documented in `documentation/development/toolchain.md` and `gradle/libs.versions.toml`.
+## 3. What the correction pass changed
 
-## 3. Checks executed and verified
+- **Version alignment:** Gradle Wrapper 9.7.1 → **9.4.1** (official 9.4.1 wrapper
+  jar, distribution SHA-256 re-pinned) and AGP 9.3.3 → **9.2.1**; Kotlin stays
+  **2.4.21**. All version documentation (README, toolchain, structure,
+  troubleshooting, catalog comments) updated together.
+- **Complete JNI runtime integration:** added `NativeBridge` (loads
+  `libnetbridge.so` via `System.loadLibrary("netbridge")`, declares `external`
+  `nativeVersion()` and `nativeLibraryName()`), `BridgeEngine` now calls into
+  native code, and `BridgeEngineTest` verifies the real JNI call. Host library
+  is built by `scripts/build-host-jni.sh` (`NETBRIDGE_BUILD_HOST_JNI=ON`) and
+  exposed to every Gradle `Test` task through `java.library.path`; Android ABIs
+  are still built by the NDK (`armeabi-v7a` + `arm64-v8a` preserved).
+- **Dependency Review:** removed the `continue-on-error: true` suppression. The
+  job is blocking again; a preflight step probes the same
+  `dependency-graph/compare` endpoint with the job token and prints the real
+  HTTP status and GitHub message (the action's own "Forbidden" text cannot
+  distinguish a disabled Dependency graph from a rate limit or token problem).
+  Workflow-level `pull-requests: read` added for the PR-event jobs.
+- **Setup report:** rewritten to classify implemented / tested / planned /
+  placeholder components explicitly (section 1).
 
-### GitHub Actions — run on commit `2ab5e05` (all green)
+## 4. Dependency Review investigation (not hidden)
 
-| Workflow / Job | Result | Evidence |
-|---|---|---|
-| Build & Test → Android build & Kotlin tests | ✅ success | run [50512796952](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50512796952): `assembleDebug`, APK contains `lib/armeabi-v7a/libnetbridge.so` and `lib/arm64-v8a/libnetbridge.so`, Android lint, 4 Kotlin unit-test modules |
-| Native C++17 → CMake configure, C++17 tests & clang-tidy | ✅ success | run [50512797018](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50512797018): configure, ASan+UBSan tests, clang-tidy no findings, clang-format check |
-| Quality → Formatting (Spotless + clang-format) | ✅ success | run [50512796939](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50512796939) |
-| Quality → Workflows, YAML & shell scripts | ✅ success | same run: actionlint, yamllint, shellcheck |
-| Security → Secret detection (gitleaks) | ✅ success | run [50512797410](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50512797410) |
-| Security → OSV-Scanner (push/main) | ✅ success | same run |
-| CodeQL → Analyze (java-kotlin) | ✅ success | run [50512797115](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50512797115) |
-| CodeQL → Analyze (c-cpp) | ✅ success | same run |
-| Security → Dependency review / OSV PR scan | ⏭ skipped on push | PR-only by design; verify on first pull request |
+The check failed on PR #1 with `Forbidden -
+https://docs.github.com/rest/dependency-graph/dependency-review#get-a-diff-of-the-dependencies-between-commits`.
 
-### Local (Arena sandbox) checks actually run
+What was measured on 2026-12-20:
 
-| Check | Result |
-|---|---|
-| `cmake` configure + Ninja build + `ctest` (host) | ✅ 4/4 test executables, 27 GoogleTest cases passed |
-| Native tests under ASan + UBSan | ✅ 4/4 passed |
-| `clang-format 18.1.8 --dry-run --Werror` | ✅ clean |
-| `clang-tidy 18.1.8` on production native sources | ✅ 0 findings (after fixing 2 real findings: implicit widening, no-automatic-move) |
-| `shellcheck -S warning scripts/*.sh .githooks/pre-commit` | ✅ clean |
-| `yamllint -c .yamllint.yml .` | ✅ clean |
-| Spotless/ktlint | Executed in GitHub Actions (no JDK/ktlint binary available in the sandbox) — ✅ green in CI |
+- `GET /repos/.../dependency-graph/compare/main...branch` → **HTTP 200** (expected
+  array of 5 added GitHub Actions dependencies); `dependency-graph/sbom` →
+  HTTP 200; GraphQL `hasVulnerabilityAlertsEnabled` → `true`. Dependency graph
+  is **enabled** on this public repository, so the earlier assumption that the
+  feature was disabled was wrong.
+- The job token has `contents: read` (the documented permission for the
+  endpoint); both authenticated and unauthenticated calls return 200 from the
+  sandbox.
+- **Re-running the failed job on the same commit (`c1b8a2d`, run 50513437642,
+  attempt 2) succeeded with no workflow change** (job 156185763883, 2026-12-20
+  11:05 UTC). The 403 was therefore transient — consistent with the action's
+  documented note that a 403 can indicate a rate limit or temporary access
+  restriction rather than a disabled Dependency graph.
+- Because the check now runs without suppression, any recurrence will fail the
+  PR and the preflight step will report the HTTP status and GitHub's message.
 
-Note: the Arena sandbox in this session has no JDK, Android SDK or NDK, and
-network access is limited to GitHub, PyPI and npm. All Android/Kotlin/CodeQL/
-gitleaks/OSV checks therefore ran on GitHub-hosted runners; nothing was claimed
-to pass without an observed successful run.
+## 5. Checks executed and verified
 
-## 4. Issues found and resolved during setup
+See `docs/VALIDATION.md` for the exact run IDs and the latest status on the
+correction commit. Summary at the time of writing:
 
-1. **Gradle plugin resolution for `org.jetbrains.kotlin.jvm:2.4.21`** failed on
-   first runs due to a transient Maven/plugin-portal fetch; resolution succeeded
-   unchanged on the next run. The pin stays at 2.4.21 and is proven by the green
-   Android build.
-2. **AGP 9 DSL:** `android { ndk { abiFilters } }` is invalid at top level in
-   AGP 9 — moved into `defaultConfig { ndk { ... } }` and `ndkVersion` set at
-   `android {}` level.
-3. **Kotlin script vs AGP property shadowing:** local vals named
-   `compileSdkVersion`/`minSdkVersion`/`targetSdkVersion` resolved against AGP's
-   deprecated script members (String) instead of the local Int — renamed to
-   `catalogCompileSdk` etc.
-4. **ktlint formatting churn:** default ktlint chain-method/binary-expression
-   wrapping split trivial `a.b().c()` expressions. Aligned `.editorconfig` with
-   the Android `nowinandroid` reference (disable those wrapping rules), keeping
-   plain readable Gradle scripts and 120-column limit.
-5. **Two genuine clang-tidy findings** in `FrameCodec` (implicit widening in
-   `kMaxFrameBytes`; const prevents automatic move) were fixed in code.
-6. **workflow shellcheck SC2337** in the APK verification step — rewritten to
-   write `unzip -l` output to a file before grepping.
+- All GitHub Actions checks on the correction commit: see section "GitHub
+  Actions" of `docs/VALIDATION.md`.
+- Local (Arena sandbox): CMake + Ninja + ctest (27 GoogleTest cases) with and
+  without ASan/UBSan; host JNI build (`scripts/build-host-jni.sh`); clang-format
+  23.1.8 (sandbox) clean; clang-tidy 0 findings; shellcheck; yamllint.
+  Spotless/ktlint and all Android/NDK/CodeQL/gitleaks/OSV checks ran on GitHub
+  Actions because the sandbox has no Android SDK and no access to
+  `dl.google.com`/`services.gradle.org`.
 
-## 5. Remaining limitations / unverified items
+## 6. Remaining limitations
 
-- **Pull-request-only checks** (`Dependency review`, `OSV-Scanner PR`) were
-  skipped on branch pushes; on the first PR (PR #1) `OSV-Scanner PR` passed,
-  while `Dependency review` returned `Forbidden` because the repository's
-  **Dependency graph** setting is disabled and the sandbox token cannot enable
-  it. The job is therefore marked `continue-on-error: true` until an admin
-  enables Dependency graph (see `documentation/development/ci-cd.md`).
-- **Repository security settings** (secret scanning, push protection, Dependabot
-  alerts, branch protection rules) require repository-admin UI access via a
-  user token; the sandbox token lacks `administration`/security-settings
-  permissions, so they could not be enabled programmatically. Steps are
-  documented in `documentation/development/ci-cd.md`.
-- **Release signing** is not configured (intentionally; keystore must come from
-  CI secrets). Release build (`assembleRelease`) was not run; debug build is
-  validated.
-- **Instrumented Android tests** are not configured (no emulator on runners for
-  low-cost CI); unit tests + native tests cover current code.
-- **Cloud/backend/tests directories** contain README placeholders only, by
-  design for this environment-only milestone.
-- **Temporary triggers:** workflows currently include `"arena/**"` in push
-  branches so this session's branch runs CI. See section 6 for the cleanup
-  commit.
-- AndroidX core-ktx 1.17.0 was chosen conservatively; the build is verified with
-  compileSdk 37.
-
-## 6. Post-validation cleanup
-
-After this report's commit, a follow-up commit removes the temporary
-`"arena/**"` push trigger from all workflows, restoring the intended triggers:
-`push` to `main`, `pull_request`, `schedule` where applicable, `workflow_dispatch`.
+- **Repository admin settings** (secret scanning, push protection, Dependabot
+  alerts, branch protection) still require the repository admin UI; steps are in
+  `documentation/development/ci-cd.md`.
+- **Release signing / `assembleRelease`** is not configured (keystore must come
+  from CI secrets).
+- **Instrumented Android tests** are not configured (no emulator).
+- **Cloud/backend and cross-module `tests/`** remain README placeholders by
+  design.
+- **Not implemented in this pass (intentionally):** VPN traffic forwarding,
+  `VpnService` lifecycle, any zero-balance/carrier access (compliance
+  constraint), production cloud services.
