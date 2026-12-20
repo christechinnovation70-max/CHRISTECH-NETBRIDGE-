@@ -2,12 +2,65 @@
 
 Branch: `arena/873662ee-christech-netbridge` · PR #1
 Validated commits (all green):
-- **`29da6e9`** — latest validated commit (docs-only), all workflows green (section 0).
-- **`b2b2aa1`**, **`1e24005`**, **`9746d62`**, **`92feabe`** — docs-only commits on top of `12fd2c8`, all green.
-- **`9746d62`**, **`92feabe`** — intermediate docs commits, also fully green.
-- **`12fd2c8`** — the code + workflow changes of this correction pass (section 1).
+- **`c987c02`** — latest validated commit (security correction: armed gitleaks + removed broad allowlists), all five workflows green on the first attempt (section S).
+- **`29da6e9`**, **`b2b2aa1`**, **`1e24005`**, **`9746d62`**, **`92feabe`**, **`f9a7a5c`** — docs-only commits on top of `12fd2c8`, all green (section 0).
+- **`12fd2c8`** — the code + workflow changes of the toolchain/JNI correction pass (section 1).
 
-Summary: **PR #1 is green** on `29da6e9` and on every commit since `12fd2c8` (Build & Test, Native C++17, Quality, Security incl. blocking Dependency Review, CodeQL, OSV). The PR is OPEN / MERGEABLE and was intentionally **not** merged. Later docs-only commits (including the one adding this paragraph) do not change the validation conclusions.
+Summary: **PR #1 is green** on `c987c02` and on every commit since `12fd2c8` (Build & Test, Native C++17, Quality, Security incl. blocking Dependency Review, CodeQL, OSV). The PR is OPEN / MERGEABLE and was intentionally **not** merged. Documentation-only commits after `c987c02` do not change the validation conclusions.
+
+## S. Security correction on `c987c02` (gitleaks)
+
+**Two defects were found in the committed `.gitleaks.toml` and fixed in `c987c02`:**
+
+1. **The scan was silently disarmed.** The file used `[extends] path = "default"`.
+   Gitleaks only understands `[extend]` with `useDefault = true` (or `path = ...`);
+   an `[extends]` table is ignored, so the scan ran with **zero rules** and
+   reported "no leaks found" for everything. Proven locally with gitleaks 8.30.1:
+   the old config missed a planted GitHub token (`github-pat`) in the repo root;
+   the fixed config reports it.
+2. **Broad path allowlists hid real files.** The allowlist matched all
+   `documentation/*.md` and `.github/workflows/*.yml` files. Proven locally:
+   a planted GitHub PAT in `documentation/security/threat-model.md` and a planted
+   AWS key in `.github/workflows/build.yml` were both invisible with the old
+   allowlist and both reported once removed.
+
+**Fix:** `[extend] useDefault = true` (all default rules enabled, none disabled);
+`[[allowlists]]` keeps only the exact paths `.env.example` and `.env.sample`;
+`minVersion = "v8.25.0"`; `GITLEAKS_VERSION: '8.30.1'` pinned in `security.yml`
+plus a guard step that fails if `[extends]` is present or `useDefault = true`
+is missing. No Gitleaks rule, flag or scan mode was disabled, suppressed or
+weakened.
+
+**Local validation (gitleaks 8.30.1, the version pinned in CI):**
+
+| Check | Result |
+|---|---|
+| `gitleaks detect -s . -c .gitleaks.toml --redact` (full git history, 35 commits, ~232 KB of diffs) | ✅ 0 findings, exit 0 |
+| Working-tree scan (`--no-git`) with the same config | ✅ 0 findings; docs (`12` files) and workflows (`5` files) are scanned, only `.env.*`, `gradlew*`, `.gitleaks.toml` and `gradle-wrapper.jar` are skipped |
+| Control: planted `ghp_…` token at repo root | old config: 0 findings ❌ → fixed config: 1 finding ✅ |
+| Control: planted PAT in `documentation/**/*.md` + AWS key in `.github/workflows/*.yml` | old allowlist: 0 findings ❌ → fixed config: 2 findings ✅ |
+| Control: `.env.example` with a planted PAT vs `.env.other` | `.env.example` allowlisted, `.env.other` reported ✅ |
+| Guard step (negative/positive) | fails on `[extends]`, passes on `[extend] useDefault = true` ✅ |
+
+**GitHub Actions on `c987c02` (all five workflows, first attempt, no re-run):**
+
+| Workflow | Result | Run |
+|---|---|---|
+| Build & Test | ✅ success | [50647525167](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50647525167) |
+| Native C++17 | ✅ success | [50647525142](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50647525142) |
+| Quality (format & lint) | ✅ success | [50647525182](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50647525182) |
+| Security (gitleaks 8.30.1, blocking Dependency Review, OSV PR) | ✅ success | [50647525712](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50647525712) |
+| CodeQL (java-kotlin, c-cpp) | ✅ success | [50647525169](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50647525169) |
+
+In the Security run on `c987c02`, the `Check gitleaks config is armed` step
+passed before the scan, the `Run gitleaks` step reported success with 0 leaks
+across full history, and the `gitleaks-results.sarif` artifact grew from 419
+bytes (previous commits) to 7155 bytes — consistent with the default rule
+set now being loaded. With the same gitleaks 8.30.1 binary and config, the
+local run logs `extending config with default config`.
+
+Docs-only commits: `f9a7a5c` (previous tip) was green on 50621087624 / 50621087591 /
+50621087574 / 50621087956 / 50621087588.
 
 **Transient GitHub-side flakes observed (all passed on re-run with no code change):**
 - `92feabe` Build & Test attempt 1: plugin portal did not return `org.jetbrains.kotlin.jvm:2.4.21` → re-run passed.
@@ -15,7 +68,7 @@ Summary: **PR #1 is green** on `29da6e9` and on every commit since `12fd2c8` (Bu
 - `29da6e9` CodeQL attempt 1: `Build Kotlin/Android sources for analysis` (`./gradlew :android:app:assembleDebug`) exited 1 (dependency fetch) → re-run passed.
 These are network/dependency-resolution flakes on the hosted runners, not project defects; no workflow logic was weakened. A red run should be re-run once before changing code.
 
-## 0. GitHub Actions — run on `29da6e9` (latest validated commit, all green)
+## 0. GitHub Actions — run on `29da6e9` (prior docs-only commit, all green)
 
 | Workflow | Result | Run |
 |---|---|---|

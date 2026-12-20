@@ -35,7 +35,7 @@ graph compiles and links.
 | Backend (`backend/api`, `database`) | **Placeholder READMEs only** | Out of scope for the environment milestone |
 | Cross-module `tests/{unit,integration,security}` | **Placeholder READMEs only** | Native and module tests live next to their code |
 | CI/CD workflows (5) | **Implemented + run on PR #1** | See `docs/VALIDATION.md` for the latest run links |
-| Security automation (gitleaks, Dependency Review, OSV, CodeQL, Dependabot) | **Implemented + run on PR #1** | All green on `12fd2c8`; Dependency Review is blocking again; see section 4 |
+| Security automation (gitleaks 8.30.1, Dependency Review, OSV, CodeQL, Dependabot) | **Implemented + run on PR #1** | All green on `c987c02` (latest validated commit); gitleaks now runs with the full default ruleset (section 3a); Dependency Review is blocking (section 4) |
 | Formatting / lint tooling (Spotless+ktlint, clang-format/tidy, actionlint, yamllint, shellcheck) | **Implemented + run in CI** | Green on the validated commit |
 | Documentation set | **Implemented** | README, DEVELOPMENT, CONTRIBUTING, SECURITY, architecture/networking/security/development docs |
 
@@ -88,6 +88,27 @@ Full matrix and upgrade path: `documentation/development/toolchain.md`.
 - **Setup report:** rewritten to classify implemented / tested / planned /
   placeholder components explicitly (section 1).
 
+## 3a. Final security correction (gitleaks)
+
+- **Defect 1 (silently disarmed scan):** `.gitleaks.toml` used
+  `[extends] path = "default"`. Gitleaks only reads `[extend]` with
+  `useDefault = true` (or `path = ...`); the `[extends]` table was ignored, so
+  the scan ran with zero rules and always passed. Fixed to
+  `[extend] useDefault = true`; `minVersion = "v8.25.0"`.
+- **Defect 2 (broad allowlists):** allowlist entries for `documentation/*.md`
+  and `.github/workflows/*.yml` were removed. Only the exact paths
+  `.env.example` and `.env.sample` remain allowlisted.
+- **Pinning + guard:** `GITLEAKS_VERSION: '8.30.1'` added to `security.yml` and
+  a `Check gitleaks config is armed` step fails the job if `[extends]` is
+  present or `useDefault = true` is missing.
+- **Evidence (local, gitleaks 8.30.1):** full-history scan → 0 findings;
+  planted-token controls show old config = 0 detected, fixed config = detected
+  (root, `documentation/*.md`, `.github/workflows/*.yml`), while a planted
+  secret in `.env.example` is ignored and the same secret in `.env.other` is
+  reported. Docs (12) and workflow (5) files are confirmed scanned.
+- **CI:** Security run 50647525712 (gitleaks job 156281397564) success on
+  `c987c02`. All five workflows green on that commit on the first attempt.
+
 ## 4. Dependency Review investigation (not hidden)
 
 The check failed on PR #1 with `Forbidden -
@@ -116,18 +137,20 @@ What was measured on 2026-12-20:
 See `docs/VALIDATION.md` for the exact run IDs and the latest status on the
 correction commit. Summary at the time of writing:
 
-- **GitHub Actions:** all five workflows are green on the code commit
-  `12fd2c8` (Build & Test 50617894797, Native 50617894735, Quality 50617894739,
-  Security 50617895111 including blocking Dependency Review, CodeQL 50617894743)
-  and on `29da6e9` (Build & Test 50620338377, Native 50620338429, Quality
-  50620338416, Security 50620338724, CodeQL 50620338485).
+- **GitHub Actions:** all five workflows are green on the latest validated
+  commit `c987c02` (Build & Test 50647525167, Native 50647525142, Quality
+  50647525182, Security 50647525712 including gitleaks 8.30.1 with the default
+  ruleset armed and blocking Dependency Review, CodeQL 50647525169), on
+  `12fd2c8` and on all docs commits through `f9a7a5c`.
   Details and step-level evidence in `docs/VALIDATION.md`.
 - Local (Arena sandbox): CMake + Ninja + ctest (27 GoogleTest cases) with and
   without ASan/UBSan; host JNI build (`scripts/build-host-jni.sh`); clang-format
   23.1.8 (sandbox) clean; clang-tidy 0 findings; shellcheck; yamllint.
-  Spotless/ktlint and all Android/NDK/CodeQL/gitleaks/OSV checks ran on GitHub
+  Spotless/ktlint and all Android/NDK/CodeQL/OSV checks ran on GitHub
   Actions because the sandbox has no Android SDK and no access to
-  `dl.google.com`/`services.gradle.org`.
+  `dl.google.com`/`services.gradle.org`. Gitleaks 8.30.1 was obtained from the
+  npm registry (GitHub release assets are blocked in the sandbox) and run
+  locally against the working tree and full history (section 3a).
 
 ## 6. Remaining limitations
 
