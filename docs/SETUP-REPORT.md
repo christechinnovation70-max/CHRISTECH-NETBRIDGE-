@@ -35,7 +35,7 @@ graph compiles and links.
 | Backend (`backend/api`, `database`) | **Placeholder READMEs only** | Out of scope for the environment milestone |
 | Cross-module `tests/{unit,integration,security}` | **Placeholder READMEs only** | Native and module tests live next to their code |
 | CI/CD workflows (5) | **Implemented + run on PR #1** | See `docs/VALIDATION.md` for the latest run links |
-| Security automation (gitleaks, Dependency Review, OSV, CodeQL, Dependabot) | **Implemented + run on PR #1** | Dependency Review is blocking; see section 4 |
+| Security automation (gitleaks, Dependency Review, OSV, CodeQL, Dependabot) | **Implemented + run on PR #1** | All green on `12fd2c8`; Dependency Review is blocking again; see section 4 |
 | Formatting / lint tooling (Spotless+ktlint, clang-format/tidy, actionlint, yamllint, shellcheck) | **Implemented + run in CI** | Green on the validated commit |
 | Documentation set | **Implemented** | README, DEVELOPMENT, CONTRIBUTING, SECURITY, architecture/networking/security/development docs |
 
@@ -116,8 +116,10 @@ What was measured on 2026-12-20:
 See `docs/VALIDATION.md` for the exact run IDs and the latest status on the
 correction commit. Summary at the time of writing:
 
-- All GitHub Actions checks on the correction commit: see section "GitHub
-  Actions" of `docs/VALIDATION.md`.
+- **GitHub Actions on `12fd2c8`:** Build & Test (run 50617894797), Native C++17
+  (50617894735), Quality (50617894739), Security (50617895111 — including
+  blocking Dependency Review), CodeQL (50617894743) — **all success**. Details
+  and step-level evidence in `docs/VALIDATION.md`.
 - Local (Arena sandbox): CMake + Ninja + ctest (27 GoogleTest cases) with and
   without ASan/UBSan; host JNI build (`scripts/build-host-jni.sh`); clang-format
   23.1.8 (sandbox) clean; clang-tidy 0 findings; shellcheck; yamllint.

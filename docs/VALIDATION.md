@@ -1,56 +1,62 @@
-# Final validation log
+# Validation log (latest)
 
-Branch: `arena/873662ee-christech-netbridge`
-Final content commit: see `git log -1` (the commit that adds this file).
+Branch: `arena/873662ee-christech-netbridge` · PR #1
+Validated commit: **`12fd2c8`** — "fix: align toolchain to compatibility matrix; complete JNI bridge; restore blocking dependency review" (2026-12-20)
 
-## 1. Local validation (executed in the Arena sandbox, after final cleanup)
+## 1. GitHub Actions — run on `12fd2c8` (all green)
+
+| Workflow / Job | Result | Run | Notes |
+|---|---|---|---|
+| Build & Test → Android build & Kotlin tests | ✅ success | [50617894797](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50617894797) | Validate Gradle wrapper ✓; `assembleDebug` ✓ (Gradle 9.4.1, AGP 9.2.1, Kotlin 2.4.21); `lib/armeabi-v7a/libnetbridge.so` + `lib/arm64-v8a/libnetbridge.so` verified in APK ✓; Android lint ✓; host JNI build (`scripts/build-host-jni.sh`) ✓; all Kotlin unit tests ✓ — including `BridgeEngineTest`, which calls the real JNI functions `nativeVersion()` / `nativeLibraryName()` |
+| Native C++17 → CMake configure, C++17 tests & clang-tidy | ✅ success | [50617894735](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50617894735) | CMake configure ✓; ASan+UBSan GoogleTest suite ✓; host JNI library build ✓; clang-tidy 18 (0 findings) ✓; clang-format 18 ✓ |
+| Quality → Formatting (Spotless + clang-format) | ✅ success | [50617894739](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50617894739) | Spotless/ktlint clean with the new Kotlin sources |
+| Quality → Workflows, YAML & shell scripts | ✅ success | same run | actionlint 1.7.12, yamllint 1.38.0, shellcheck |
+| Security → Secret detection (gitleaks) | ✅ success | [50617895111](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50617895111) | full history |
+| Security → Dependency review (pull requests) | ✅ success — **blocking again** | same run | Steps: "Check Dependency graph access" ✓ (probe HTTP 200) → "Review dependency changes" ✓; `continue-on-error: true` removed |
+| Security → OSV-Scanner (pull request) | ✅ success | same run | |
+| Security → OSV-Scanner (scheduled + main) | ⏭ skipped | same run | PR-only skip by design (`if: github.event_name != 'pull_request'`) |
+| CodeQL → Analyze (java-kotlin) | ✅ success | [50617894743](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50617894743) | Kotlin extracted with KGP 2.4.21 (CodeQL bundle 2.27.7 supports Kotlin < 2.4.30) |
+| CodeQL → Analyze (c-cpp) | ✅ success | same run | |
+| Code scanning AI findings on PR #1 | ✅ success | [50617897832](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50617897832) | GitHub Advanced Security dynamic workflow |
+
+Only annotation of note on `12fd2c8`: GitHub's generic advisory that Gradle 9.4.1
+is not the latest release — expected, because 9.4.1 is the version required by
+AGP 9.2.1 and inside KGP 2.4.21's supported range (see toolchain.md).
+
+## 2. Local validation (Arena sandbox, on `12fd2c8` sources)
 
 | Command | Result |
 |---|---|
-| `scripts/run-native-tests.sh --clean` | ✅ CMake configure + Ninja build + ctest: 4/4 test executables passed (27 GoogleTest cases) |
-| `scripts/run-native-tests.sh --clean --sanitizers` | ✅ 4/4 passed under AddressSanitizer + UndefinedBehaviorSanitizer |
-| `CLANG_FORMAT=clang-format-18 FORMAT_NATIVE_ONLY=1 scripts/check-format.sh` | ✅ clean (clang-format 18.1.8) |
-| `clang-tidy-18` on production native sources | ✅ 0 findings |
+| `scripts/run-native-tests.sh --clean` | ✅ 4/4 test executables (27 GoogleTest cases) |
+| `scripts/run-native-tests.sh --clean --sanitizers` | ✅ 4/4 under ASan + UBSan |
+| `JAVA_HOME=<jdk> scripts/build-host-jni.sh --clean` | ✅ produced `native/build/host-jni/libnetbridge.so` exporting `Java_com_christech_netbridge_vpn_NativeBridge_nativeVersion` and `..._nativeLibraryName` |
+| `clang-format --dry-run --Werror` (native) | ✅ clean (sandbox clang-format 23.1.8; CI uses 18) |
+| `clang-tidy` on production native sources | ✅ 0 findings |
 | `shellcheck -S warning scripts/*.sh .githooks/pre-commit` | ✅ clean |
 | `yamllint -c .yamllint.yml .` | ✅ clean |
-| `scripts/verify-environment.sh` | ✅ reports pinned versions; wrapper 9.7.1 + checksum pinned |
+| `scripts/verify-environment.sh` pins | ✅ agp 9.2.1, kotlin 2.4.21, compileSdk/targetSdk 37, minSdk 24, ndk 27.3.13750724, cmake 3.31.5, spotless 8.12.0, wrapper 9.4.1, checksum pinned |
 
-Sandbox limitations (honest): no JDK, Android SDK/NDK, or access to
-`services.gradle.org`/`dl.google.com`/`repo1.maven.org`. Anything requiring
-Gradle/Android ran on GitHub Actions instead.
+Sandbox limitations: no Android SDK/NDK and no access to `dl.google.com`,
+`services.gradle.org` or `repo1.maven.org`. Gradle/Android/Spotless/CodeQL/gitleaks/OSV
+therefore ran on GitHub Actions only. The sandbox JDK (Temurin 25, no `javac`)
+was used only for `jni.h` to compile the host JNI library; the JVM tests
+themselves ran in CI on JDK 17.
 
-## 2. GitHub Actions validation (commit `2ab5e05`)
+## 3. Dependency Review — investigation outcome
 
-Workflow triggers at that commit temporarily included the `arena/**` push
-branch; the final cleanup commit restores `push: [main]` + `pull_request` +
-schedules.
+- Failure on `c1b8a2d` (`Forbidden - .../dependency-graph/dependency-review...`) was investigated, **not suppressed**.
+- Measured 2026-12-20: `dependency-graph/compare` → HTTP 200, `dependency-graph/sbom` → HTTP 200, `hasVulnerabilityAlertsEnabled` → `true`; Dependency graph is enabled.
+- Re-running the failed job on the same commit (`run 50513437642`, attempt 2) passed with no changes → the 403 was transient.
+- The `continue-on-error: true` workaround added in `c1b8a2d` was removed in `12fd2c8`; the job is blocking and now has a preflight probe that prints the real HTTP status and GitHub message on failure.
 
-| Check | Result |
-|---|---|
-| Build & Test → Android build & Kotlin tests | ✅ success — debug APK built, `lib/armeabi-v7a/libnetbridge.so` + `lib/arm64-v8a/libnetbridge.so` verified, Android lint passed, 4 Kotlin test modules passed |
-| Native C++17 → CMake configure, C++17 tests & clang-tidy | ✅ success — configure, ASan+UBSan tests, clang-tidy (0 findings), clang-format 18 |
-| Quality → Formatting (Spotless + clang-format) | ✅ success |
-| Quality → Workflows, YAML & shell scripts | ✅ success (actionlint 1.7.12, yamllint 1.38.0, shellcheck) |
-| Security → Secret detection (gitleaks) | ✅ success |
-| Security → OSV-Scanner (push/main job) | ✅ success |
-| Security → Dependency review | ⚠️ non-blocking on PR #1 — API returned `Forbidden` because the repository Dependency graph setting is disabled (admin UI action required); job now `continue-on-error: true` |
-| Security → OSV-Scanner (pull request) | ✅ success on PR #1 |
-| CodeQL → Analyze (java-kotlin) | ✅ success |
-| CodeQL → Analyze (c-cpp) | ✅ success |
+## 4. Known outstanding items
 
-## 3. Deliberately not enabled / verified
+- Repository admin settings (secret scanning, push protection, branch protection) still require the GitHub UI.
+- Release signing/`assembleRelease` not configured; instrumented Android tests not configured.
+- Cloud/backend and cross-module `tests/` remain README placeholders by design.
+- VPN traffic forwarding, `VpnService` lifecycle, zero-balance carrier access and production cloud services are intentionally **not** implemented.
 
-- Repository admin settings (secret scanning, push protection, Dependabot
-  alerts, branch protection): require admin UI permissions not available to the
-  sandbox token; described in `documentation/development/ci-cd.md`.
-- Release build/signing (`assembleRelease`): not run; signing keys must live in
-  CI secrets, never in the repository.
-- Instrumented Android tests: not configured (no emulator).
-- Cloud/backend implementations: intentionally out of scope for the environment
-  milestone.
+## 5. Earlier history (superseded)
 
-## 4. Expected post-merge behaviour
-
-- Pushes to `main` and every pull request run all five workflows.
-- Weekly schedules: Security Mon 04:23 UTC, CodeQL Sun 03:37 UTC.
-- Dependabot opens grouped weekly update PRs.
+- `c1b8a2d`: all checks green after making Dependency Review `continue-on-error` (workaround now removed). Security run 50513437642 (attempt 2), Build & Test 50513437432, Native 50513437310, Quality 50513437340, CodeQL 50513437460.
+- `2ab5e05` and earlier: Gradle 9.7.1 / AGP 9.3.3 / Kotlin 2.4.21 toolchain, validated green; superseded by the compatibility-matrix alignment to Gradle 9.4.1 / AGP 9.2.1 / Kotlin 2.4.21 in `12fd2c8`.
