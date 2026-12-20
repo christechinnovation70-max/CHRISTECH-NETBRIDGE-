@@ -2,27 +2,31 @@
 
 Branch: `arena/873662ee-christech-netbridge` · PR #1
 Validated commits (all green):
-- **`b2b2aa1`** — current PR head, all workflows green (section 0).
-- **`1e24005`** — docs-only commit on top of `12fd2c8`, also fully green.
+- **`29da6e9`** — latest validated commit (docs-only), all workflows green (section 0).
+- **`b2b2aa1`**, **`1e24005`**, **`9746d62`**, **`92feabe`** — docs-only commits on top of `12fd2c8`, all green.
 - **`9746d62`**, **`92feabe`** — intermediate docs commits, also fully green.
 - **`12fd2c8`** — the code + workflow changes of this correction pass (section 1).
 
-Summary: **PR #1 is green on head `b2b2aa1`** and on every commit since `12fd2c8` (Build & Test, Native C++17, Quality, Security incl. blocking Dependency Review, CodeQL, OSV). The PR is OPEN / MERGEABLE and was intentionally **not** merged. Later docs-only commits (including the one adding this paragraph) do not change the validation conclusions.
+Summary: **PR #1 is green** on `29da6e9` and on every commit since `12fd2c8` (Build & Test, Native C++17, Quality, Security incl. blocking Dependency Review, CodeQL, OSV). The PR is OPEN / MERGEABLE and was intentionally **not** merged. Later docs-only commits (including the one adding this paragraph) do not change the validation conclusions.
 
 **Transient GitHub-side flakes observed (all passed on re-run with no code change):**
 - `92feabe` Build & Test attempt 1: plugin portal did not return `org.jetbrains.kotlin.jvm:2.4.21` → re-run passed.
 - `ea79296` Quality/Formatting attempt 1: `spotlessApply` exited 1 (dependency fetch) → re-run passed.
+- `29da6e9` CodeQL attempt 1: `Build Kotlin/Android sources for analysis` (`./gradlew :android:app:assembleDebug`) exited 1 (dependency fetch) → re-run passed.
 These are network/dependency-resolution flakes on the hosted runners, not project defects; no workflow logic was weakened. A red run should be re-run once before changing code.
 
-## 0. GitHub Actions — run on `b2b2aa1` (current head, all green)
+## 0. GitHub Actions — run on `29da6e9` (latest validated commit, all green)
 
 | Workflow | Result | Run |
 |---|---|---|
-| Build & Test (APK, both ABIs, lint, host JNI, JVM tests incl. real JNI calls) | ✅ success | [50619897279](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50619897279) |
-| Native C++17 | ✅ success | [50619897385](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50619897385) |
-| Quality (format & lint) | ✅ success | [50619897307](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50619897307) |
-| Security (gitleaks, blocking Dependency Review, OSV PR) | ✅ success | [50619897523](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50619897523) |
-| CodeQL (java-kotlin, c-cpp) | ✅ success | [50619897278](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50619897278) |
+| Build & Test (APK, both ABIs, lint, host JNI, JVM tests incl. real JNI calls) | ✅ success | [50620338377](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50620338377) |
+| Native C++17 | ✅ success | [50620338429](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50620338429) |
+| Quality (format & lint) | ✅ success | [50620338416](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50620338416) |
+| Security (gitleaks, blocking Dependency Review, OSV PR) | ✅ success | [50620338724](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50620338724) |
+| CodeQL (java-kotlin, c-cpp) | ✅ success (attempt 2; attempt 1 hit a transient Gradle dependency-fetch failure in the Kotlin build step and passed on re-run with no change) | [50620338485](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50620338485) |
+
+Identical results on `b2b2aa1` (Build & Test 50619897279, Native 50619897385,
+Quality 50619897307, Security 50619897523, CodeQL 50619897278).
 
 The same five workflows were green on `1e24005` (Build & Test 50619145736,
 Native 50619145798, Quality 50619145790, Security 50619146002, CodeQL

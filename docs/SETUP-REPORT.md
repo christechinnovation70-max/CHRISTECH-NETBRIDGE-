@@ -119,8 +119,8 @@ correction commit. Summary at the time of writing:
 - **GitHub Actions:** all five workflows are green on the code commit
   `12fd2c8` (Build & Test 50617894797, Native 50617894735, Quality 50617894739,
   Security 50617895111 including blocking Dependency Review, CodeQL 50617894743)
-  and on the current head `b2b2aa1` (Build & Test 50619897279, Native
-  50619897385, Quality 50619897307, Security 50619897523, CodeQL 50619897278).
+  and on `29da6e9` (Build & Test 50620338377, Native 50620338429, Quality
+  50620338416, Security 50620338724, CodeQL 50620338485).
   Details and step-level evidence in `docs/VALIDATION.md`.
 - Local (Arena sandbox): CMake + Ninja + ctest (27 GoogleTest cases) with and
   without ASan/UBSan; host JNI build (`scripts/build-host-jni.sh`); clang-format
