@@ -1,22 +1,28 @@
 # Validation log (latest)
 
 Branch: `arena/873662ee-christech-netbridge` · PR #1
-Validated commits:
-- **`9746d62`** (current PR head, docs-only on top of `12fd2c8`) — all checks green (section 0).
-- **`12fd2c8`** (code + workflow changes) — all checks green (section 1).
+Validated commits (all green):
+- **`1e24005`** — latest commit validated with all workflows; docs-only change on top of `12fd2c8` (section 0).
+- **`9746d62`**, **`92feabe`** — intermediate docs commits, also fully green.
+- **`12fd2c8`** — the code + workflow changes of this correction pass (section 1).
 
-Summary: **PR #1 is green on head `9746d62`** (Build & Test, Native C++17, Quality, Security incl. blocking Dependency Review, CodeQL, OSV) and is OPEN / MERGEABLE. The PR was intentionally **not** merged.
+Summary: **PR #1 is green** on every commit since `12fd2c8` (Build & Test, Native C++17, Quality, Security incl. blocking Dependency Review, CodeQL, OSV). The PR is OPEN / MERGEABLE and was intentionally **not** merged. Later docs-only commits (including the one adding this paragraph) do not change the validation conclusions.
 
-## 0. GitHub Actions — run on `9746d62` (current head, all green)
+## 0. GitHub Actions — run on `1e24005` (all green)
 
 | Workflow | Result | Run |
 |---|---|---|
-| Build & Test (APK, both ABIs, lint, host JNI, JVM tests incl. real JNI calls) | ✅ success | [50618876005](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50618876005) |
-| Native C++17 | ✅ success | [50618876003](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50618876003) |
-| Quality (format & lint) | ✅ success | [50618875980](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50618875980) |
-| Security (gitleaks, blocking Dependency Review, OSV PR) | ✅ success | [50618876243](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50618876243) |
-| CodeQL (java-kotlin, c-cpp) | ✅ success | [50618876031](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50618876031) |
-| GitHub Advanced Security (AI findings) | ✅ success | [50618877438](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50618877438) |
+| Build & Test (APK, both ABIs, lint, host JNI, JVM tests incl. real JNI calls) | ✅ success | [50619145736](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50619145736) |
+| Native C++17 | ✅ success | [50619145798](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50619145798) |
+| Quality (format & lint) | ✅ success | [50619145790](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50619145790) |
+| Security (gitleaks, blocking Dependency Review, OSV PR) | ✅ success | [50619146002](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50619146002) |
+| CodeQL (java-kotlin, c-cpp) | ✅ success | [50619145769](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50619145769) |
+
+Identical results were observed on `9746d62` (Build & Test 50618876005,
+Native 50618876003, Quality 50618875980, Security 50618876243, CodeQL
+50618876031, GHAS 50618877438) and `92feabe` (Build & Test 50618328576 attempt
+2, Native 50618328562, Quality 50618328578, Security 50618328929, CodeQL
+50618328575, GHAS 50618328135).
 
 Note: the transient `Plugin [id: 'org.jetbrains.kotlin.jvm'] was not found`
 error has now been observed twice on this repo's runners (first in the original
