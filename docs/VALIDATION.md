@@ -2,11 +2,12 @@
 
 Branch: `arena/873662ee-christech-netbridge` · PR #1
 Validated commits (all green):
-- **`c987c02`** — latest validated commit (security correction: armed gitleaks + removed broad allowlists), all five workflows green on the first attempt (section S).
+- **`c987c02`** — security correction (armed gitleaks + removed broad allowlists), all five workflows green on the first attempt (section S).
+- **`522f47c`** — docs-only commit on top of `c987c02` (this file + `docs/SETUP-REPORT.md`), all five workflows green: Build & Test [50647946715](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50647946715), Native C++17 [50647946666](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50647946666), Quality [50647946650](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50647946650) (attempt 2; attempt 1 hit the same transient `spotlessApply` dependency-fetch failure as `ea79296` and passed on re-run with no change), Security [50647946883](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50647946883), CodeQL [50647946649](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50647946649).
 - **`29da6e9`**, **`b2b2aa1`**, **`1e24005`**, **`9746d62`**, **`92feabe`**, **`f9a7a5c`** — docs-only commits on top of `12fd2c8`, all green (section 0).
 - **`12fd2c8`** — the code + workflow changes of the toolchain/JNI correction pass (section 1).
 
-Summary: **PR #1 is green** on `c987c02` and on every commit since `12fd2c8` (Build & Test, Native C++17, Quality, Security incl. blocking Dependency Review, CodeQL, OSV). The PR is OPEN / MERGEABLE and was intentionally **not** merged. Documentation-only commits after `c987c02` do not change the validation conclusions.
+Summary: **PR #1 is green** on `522f47c` (tip), on `c987c02` and on every commit since `12fd2c8` (Build & Test, Native C++17, Quality, Security incl. blocking Dependency Review, CodeQL, OSV). The PR is OPEN / MERGEABLE and was intentionally **not** merged. Documentation-only commits after `c987c02` do not change the validation conclusions.
 
 ## S. Security correction on `c987c02` (gitleaks)
 
@@ -66,6 +67,7 @@ Docs-only commits: `f9a7a5c` (previous tip) was green on 50621087624 / 506210875
 - `92feabe` Build & Test attempt 1: plugin portal did not return `org.jetbrains.kotlin.jvm:2.4.21` → re-run passed.
 - `ea79296` Quality/Formatting attempt 1: `spotlessApply` exited 1 (dependency fetch) → re-run passed.
 - `29da6e9` CodeQL attempt 1: `Build Kotlin/Android sources for analysis` (`./gradlew :android:app:assembleDebug`) exited 1 (dependency fetch) → re-run passed.
+- `522f47c` Quality/Formatting attempt 1: `spotlessApply` exited 1 (dependency fetch) → re-run passed.
 These are network/dependency-resolution flakes on the hosted runners, not project defects; no workflow logic was weakened. A red run should be re-run once before changing code.
 
 ## 0. GitHub Actions — run on `29da6e9` (prior docs-only commit, all green)
