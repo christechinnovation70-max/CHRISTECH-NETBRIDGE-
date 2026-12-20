@@ -7,4 +7,5 @@ module.
 - Threat model: `../documentation/security/threat-model.md`
 - Secure coding guidelines: `../documentation/security/secure-coding-guidelines.md`
 - Policy: `../SECURITY.md`
-- Secret detection config: `../.gitleaks.toml`
+- Secret detection config: `../.gitleaks.toml` (extends the built-in default
+  ruleset; only `.env.example` and `.env.sample` are allowlisted)

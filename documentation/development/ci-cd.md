@@ -23,8 +23,13 @@ to full commit SHAs. They run on pull requests and relevant pushes.
   fail the job.
 - **CodeQL** must use `build-mode: manual` for `java-kotlin` because Kotlin
   requires a build; `build-mode: none` excludes Kotlin files.
-- **gitleaks** scans full history (`fetch-depth: 0`) and uses `.gitleaks.toml`
-  to allowlist placeholder templates.
+- **gitleaks** scans full history (`fetch-depth: 0`) with the pinned version
+  `8.30.1` (`GITLEAKS_VERSION`). `.gitleaks.toml` extends the built-in default
+  ruleset (`[extend] useDefault = true`, no rules disabled) and allowlists only
+  the exact paths `.env.example` and `.env.sample`. Documentation, workflow,
+  build and source files are always scanned — do not add broad path allowlists.
+  The extension table must be spelled `[extend]`; `[extends] path = "default"`
+  is silently ignored by gitleaks and leaves the scan with zero rules.
 - **Dependency review** has a preflight step that calls the same
   `dependency-graph/compare` endpoint with the job token and prints the HTTP
   status plus GitHub's message, because the action's own error text ("Forbidden")

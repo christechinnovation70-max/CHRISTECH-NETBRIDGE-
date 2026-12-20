@@ -90,3 +90,23 @@ indentation of `with:`, a missing `runs-on`, or a runner label not declared in
 ### Artifact upload warning "No files were found"
 Expected when a job fails before producing outputs; upload steps use
 `if-no-files-found: ignore` except the APK upload in Build & Test.
+
+### Secret scan passes but finds nothing (`[extends]` typo)
+`gitleaks` expects the extension table to be named `[extend]`:
+
+```toml
+[extend]
+useDefault = true
+```
+
+A `[extends] path = "default"` table is silently ignored — the scan runs with
+zero rules and always reports "no leaks found". After changing `.gitleaks.toml`,
+verify locally with `gitleaks detect -s . -c .gitleaks.toml --redact` and check
+that the debug log contains `extending config with default config`.
+
+### gitleaks flags a doc or workflow file
+Fix the finding. Do not allowlist `documentation/**`, `.github/workflows/**` or
+other broad paths in `.gitleaks.toml`; only the exact placeholder templates
+`.env.example` and `.env.sample` are allowlisted. For a verified false positive
+in a single line, prefer an inline `gitleaks:allow` comment on that line or a
+fingerprint entry in `.gitleaksignore` over a path allowlist.
