@@ -8,6 +8,11 @@ Validated commits (all green):
 
 Summary: **PR #1 is green** on every commit since `12fd2c8` (Build & Test, Native C++17, Quality, Security incl. blocking Dependency Review, CodeQL, OSV). The PR is OPEN / MERGEABLE and was intentionally **not** merged. Later docs-only commits (including the one adding this paragraph) do not change the validation conclusions.
 
+**Transient GitHub-side flakes observed (all passed on re-run with no code change):**
+- `92feabe` Build & Test attempt 1: plugin portal did not return `org.jetbrains.kotlin.jvm:2.4.21` → re-run passed.
+- `ea79296` Quality/Formatting attempt 1: `spotlessApply` exited 1 (dependency fetch) → re-run passed.
+These are network/dependency-resolution flakes on the hosted runners, not project defects; no workflow logic was weakened. A red run should be re-run once before changing code.
+
 ## 0. GitHub Actions — run on `1e24005` (all green)
 
 | Workflow | Result | Run |
