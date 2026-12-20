@@ -116,10 +116,12 @@ What was measured on 2026-12-20:
 See `docs/VALIDATION.md` for the exact run IDs and the latest status on the
 correction commit. Summary at the time of writing:
 
-- **GitHub Actions on `12fd2c8`:** Build & Test (run 50617894797), Native C++17
-  (50617894735), Quality (50617894739), Security (50617895111 — including
-  blocking Dependency Review), CodeQL (50617894743) — **all success**. Details
-  and step-level evidence in `docs/VALIDATION.md`.
+- **GitHub Actions:** all five workflows are green on the code commit
+  `12fd2c8` (Build & Test 50617894797, Native 50617894735, Quality 50617894739,
+  Security 50617895111 including blocking Dependency Review, CodeQL 50617894743)
+  and on the current head `b2b2aa1` (Build & Test 50619897279, Native
+  50619897385, Quality 50619897307, Security 50619897523, CodeQL 50619897278).
+  Details and step-level evidence in `docs/VALIDATION.md`.
 - Local (Arena sandbox): CMake + Ninja + ctest (27 GoogleTest cases) with and
   without ASan/UBSan; host JNI build (`scripts/build-host-jni.sh`); clang-format
   23.1.8 (sandbox) clean; clang-tidy 0 findings; shellcheck; yamllint.
