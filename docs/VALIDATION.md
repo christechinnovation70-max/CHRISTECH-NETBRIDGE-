@@ -1,7 +1,28 @@
 # Validation log (latest)
 
 Branch: `arena/873662ee-christech-netbridge` · PR #1
-Validated commit: **`12fd2c8`** — "fix: align toolchain to compatibility matrix; complete JNI bridge; restore blocking dependency review" (2026-12-20)
+Validated commits:
+- **`92feabe`** (current PR head, docs-only on top of `12fd2c8`) — all checks green, see section 0.
+- **`12fd2c8`** (code + workflow changes) — all checks green, see section 1.
+
+Summary: **PR #1 is green on head `92feabe`** (Build & Test, Native C++17, Quality, Security incl. blocking Dependency Review, CodeQL, OSV) and is OPEN / MERGEABLE. The PR was intentionally **not** merged.
+
+## 0. GitHub Actions — run on `92feabe` (current head, all green)
+
+| Workflow | Result | Run |
+|---|---|---|
+| Build & Test | ✅ success (attempt 2; attempt 1 failed on a transient plugin-portal fetch of `org.jetbrains.kotlin.jvm:2.4.21` — re-run passed with no code change) | [50618328576](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50618328576) |
+| Native C++17 | ✅ success | [50618328562](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50618328562) |
+| Quality (format & lint) | ✅ success | [50618328578](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50618328578) |
+| Security (gitleaks, Dependency Review, OSV PR) | ✅ success | [50618328929](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50618328929) |
+| CodeQL (java-kotlin, c-cpp) | ✅ success | [50618328575](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50618328575) |
+| GitHub Advanced Security (AI findings) | ✅ success | [50618328135](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50618328135) |
+
+Note: the transient `Plugin [id: 'org.jetbrains.kotlin.jvm'] was not found`
+error has now been observed twice on this repo's runners (first in the original
+setup, again on `92feabe` attempt 1) and both times disappeared on re-run
+without any change. It is documented in
+`documentation/development/troubleshooting.md`.
 
 ## 1. GitHub Actions — run on `12fd2c8` (all green)
 
