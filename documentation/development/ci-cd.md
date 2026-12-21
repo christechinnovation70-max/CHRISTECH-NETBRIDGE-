@@ -111,11 +111,12 @@ is missing, create it under **Issues → Labels**
 (`https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/labels`).
 See `documentation/development/labels.md`.
 
-### 4. Milestones (recommended)
+### 4. Milestones and tracking issues (already created)
 
-Create `M0`–`M5` under **Issues → Milestones**
-(`https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/milestones`)
-for the roadmap in `documentation/development/roadmap.md`.
+Milestones `M0`–`M5` and one tracking issue per milestone
+(`#2` M1 … `#6` M5, see `documentation/development/roadmap.md`) already exist:
+https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/milestones.
+Nothing to create; close the M0 issue when PR #1 is merged if desired.
 
 ### 5. Verify
 
