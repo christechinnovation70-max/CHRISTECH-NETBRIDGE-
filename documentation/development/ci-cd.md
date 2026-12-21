@@ -50,20 +50,83 @@ to full commit SHAs. They run on pull requests and relevant pushes.
 
 ## Repository settings to enable (manual, one-time)
 
-These require repository-admin permission and cannot be created from files:
+These require repository-admin permission and cannot be created from files.
+Everything below is done in the GitHub web UI from the repository page
+(you are the owner of `christechinnovation70-max/CHRISTECH-NETBRIDGE-`, so you
+have the needed permission).
 
-1. **Settings → Code security:** enable *Dependency graph* (required by the
-   Dependency Review job — the job is blocking and probes the compare endpoint
-   first to report the real HTTP status), *Secret scanning*, *Push protection*,
-   *Dependabot alerts*, *Dependabot security updates*, and *Code scanning*
-   (default setup OFF — the CodeQL workflow provides advanced setup).
-2. **Settings → Branches:** protect `main`; require the checks
-   `Android build & Kotlin tests`, `CMake configure, C++17 tests & clang-tidy`,
-   `Formatting (Spotless + clang-format)`, `Workflows, YAML & shell scripts`,
-   `Secret detection (gitleaks)`, and CodeQL results before merge.
-3. **Labels** (see `documentation/development/labels.md` or create during
-   triage): `bug`, `enhancement`, `security`, `android`, `native`, `ci`,
-   `documentation`, `dependencies`, `good first issue`.
+### 1. Code security and analysis
+
+1. Open https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE- and
+   tap the **Settings** tab (on a phone: tap the gear icon or the Settings tab
+   near the top of the repository page).
+2. In the left sidebar tap **Security** (URL:
+   `https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/settings/security_analysis`;
+   older layouts label this page **Code security and analysis**).
+3. Turn on each of the following, one by one:
+
+   | Setting | Action | Why |
+   |---|---|---|
+   | **Dependency graph** | On | Required by the blocking `Dependency review` job |
+   | **Dependabot alerts** | On | Alerts for vulnerable dependencies |
+   | **Dependabot security updates** | On | Automatic fix PRs (config: `.github/dependabot.yml`) |
+   | **Secret scanning** | On | Enables **Push protection** below |
+   | **Push protection** | On | Blocks commits that contain a detected secret |
+   | **CodeQL analysis** / **Code scanning** | Leave **Off** (or do not configure *Default setup*) | The CodeQL workflow (`.github/workflows/codeql.yml`, advanced setup) already runs `java-kotlin` + `c-cpp`; enabling default setup would duplicate it |
+
+   Note: *Secret scanning* and *Push protection* are available here because the
+   repository is **public**. *Code scanning* must stay on the workflow-based
+   setup already in the repo.
+
+### 2. Protect the `main` branch
+
+1. Open `https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/settings/branches`
+   (**Settings → Rules → Rulesets** or **Settings → Branches** depending on the
+   UI version) and tap **Add classic branch protection rule** (or
+   **New ruleset → New branch ruleset**).
+2. Branch name pattern: `main`.
+3. Enable **Require status checks to pass before merging** and **Require
+   branches to be up to date before merging**.
+4. In the status check search box add these exact check names (they appear
+   after the workflows have run at least once on a PR, which they have):
+
+   - `Android build & Kotlin tests`
+   - `CMake configure, C++17 tests & clang-tidy`
+   - `Formatting (Spotless + clang-format)`
+   - `Workflows, YAML & shell scripts`
+   - `Secret detection (gitleaks)`
+   - `Dependency review (pull requests)`
+   - `Analyze (java-kotlin)`
+   - `Analyze (c-cpp)`
+
+   Optional: also enable **Require a pull request before merging** (1 approval)
+   and **Require linear history**. Do **not** enable *Require deployments* or
+   force-push restrictions you do not intend to enforce.
+
+### 3. Labels
+
+Labels `security, android, native, cloud, backend, ci, documentation,
+dependencies, gradle` are already created (GitHub defaults also exist). If one
+is missing, create it under **Issues → Labels**
+(`https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/labels`).
+See `documentation/development/labels.md`.
+
+### 4. Milestones (recommended)
+
+Create `M0`–`M5` under **Issues → Milestones**
+(`https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/milestones`)
+for the roadmap in `documentation/development/roadmap.md`.
+
+### 5. Verify
+
+- **Settings → Security** should show *Secret scanning*, *Push protection*,
+  *Dependabot alerts*, *Dependabot security updates* and *Dependency graph* as
+  enabled.
+- Open PR #1; every required check above should show a green tick. After this
+  page is configured, a red check blocks merge.
 
 The setup report (`docs/SETUP-REPORT.md`) records which of these were verified
-during the initial environment setup.
+during the initial environment setup. The agent's sandbox token cannot change
+or read these admin settings (GitHub returns `403 Resource not accessible by
+integration`), so they must be enabled from the GitHub UI by the repository
+owner.
