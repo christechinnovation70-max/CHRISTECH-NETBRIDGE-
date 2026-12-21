@@ -5,10 +5,12 @@ Validated commits (all green):
 - **`c987c02`** — security correction (armed gitleaks + removed broad allowlists), all five workflows green on the first attempt (section S).
 - **`522f47c`** — docs-only commit on top of `c987c02` (this file + `docs/SETUP-REPORT.md`), all five workflows green: Build & Test [50647946715](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50647946715), Native C++17 [50647946666](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50647946666), Quality [50647946650](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50647946650) (attempt 2; attempt 1 hit the same transient `spotlessApply` dependency-fetch failure as `ea79296` and passed on re-run with no change), Security [50647946883](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50647946883), CodeQL [50647946649](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50647946649).
 - **`652c130`** — docs-only commit on top of `522f47c`; all five workflows green on the first attempt: Build & Test [50648429088](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50648429088), Native C++17 [50648429077](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50648429077), Quality [50648429100](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50648429100), Security [50648429449](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50648429449), CodeQL [50648429091](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50648429091).
+- **`fd87338`, `4264704`** — docs-only commits (GitHub UI settings checklist; milestones/tracking issues note) on top of `652c130`. All five workflows green on both.
+- **GitHub-managed workflow:** GitHub now runs an additional dynamic check, **"Automatic Dependency Submission (Gradle)"** (`submit-gradle`, `dynamic/dependency-graph/auto-submission`), which is not in this repository. On `4264704` attempt 1 it failed in `validate-project` (the managed workflow's own Gradle validation step); attempt 2 passed with no code change (run 50928271079).
 - **`29da6e9`**, **`b2b2aa1`**, **`1e24005`**, **`9746d62`**, **`92feabe`**, **`f9a7a5c`** — docs-only commits on top of `12fd2c8`, all green (section 0).
 - **`12fd2c8`** — the code + workflow changes of the toolchain/JNI correction pass (section 1).
 
-Summary: **PR #1 is green** on `652c130` (validated tip), on `522f47c`, on `c987c02` and on every commit since `12fd2c8` (Build & Test, Native C++17, Quality, Security incl. blocking Dependency Review, CodeQL, OSV). The PR is OPEN / MERGEABLE and was intentionally **not** merged. Documentation-only commits after `c987c02` do not change the validation conclusions.
+Summary: **PR #1 is green** on `4264704` (validated tip), on `652c130`, on `522f47c`, on `c987c02` and on every commit since `12fd2c8` (Build & Test, Native C++17, Quality, Security incl. blocking Dependency Review, CodeQL, OSV). The PR is OPEN / MERGEABLE and was intentionally **not** merged. Documentation-only commits after `c987c02` do not change the validation conclusions.
 
 ## S. Security correction on `c987c02` (gitleaks)
 
@@ -69,6 +71,7 @@ Docs-only commits: `f9a7a5c` (previous tip) was green on 50621087624 / 506210875
 - `ea79296` Quality/Formatting attempt 1: `spotlessApply` exited 1 (dependency fetch) → re-run passed.
 - `29da6e9` CodeQL attempt 1: `Build Kotlin/Android sources for analysis` (`./gradlew :android:app:assembleDebug`) exited 1 (dependency fetch) → re-run passed.
 - `522f47c` Quality/Formatting attempt 1: `spotlessApply` exited 1 (dependency fetch) → re-run passed.
+- `4264704` Automatic Dependency Submission (Gradle) attempt 1: `validate-project` failed → re-run passed (managed workflow, no repo change involved).
 These are network/dependency-resolution flakes on the hosted runners, not project defects; no workflow logic was weakened. A red run should be re-run once before changing code.
 
 ## 0. GitHub Actions — run on `29da6e9` (prior docs-only commit, all green)
