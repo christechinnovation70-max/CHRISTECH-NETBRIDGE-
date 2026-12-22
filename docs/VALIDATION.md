@@ -4,9 +4,16 @@ Branch: `arena/873662ee-christech-netbridge` · PR #1
 
 ## Latest PR head — `81b109e` (C++ correctness + documentation review)
 
-**Latest validated commit = `81b109e8fc370363752665e07e6192671ea1ea79`**, the current PR #1 head.
+**Latest validated code commit = `81b109e8fc370363752665e07e6192671ea1ea79`** (full SHA; short `81b109e`).
 All five required workflows and the GitHub-managed dependency submission were
 green on the **first attempt** on this commit (no re-run):
+
+The PR head after this record is the docs-only commit `6fe5f75` (adds this
+section; all workflows green on it: Build & Test 50938430601, Native C++17
+50938430373, Quality 50938430408, Security 50938430933, CodeQL 50938430448,
+managed submission 50938420380). Any further docs-only commit on top changes
+neither the code nor the conclusions; `81b109e` remains the latest validated
+**code** commit.
 
 | Workflow | Result | Run ID |
 |---|---|---|
