@@ -16,8 +16,8 @@ graph compiles and links.
 |---|---|---|
 | Gradle multi-module build (`android/app`, `gateway`, `receiver`, `vpn-service`) | **Implemented + tested** | CI Build & Test: `assembleDebug`, lint, unit tests |
 | Native C++17 libraries (`native/common`, `networking`, `transport`, `tunnel`) | **Implemented + tested** | GoogleTest suite (46 cases) run on host and in CI with ASan+UBSan; clang-tidy 0 findings |
-| `Endpoint::parse` (strict `host:port`: RFC 1123 DNS labels, IPv4 literals, bracketed RFC 4291 IPv6 literals; rejects malformed/unbracketed input) | **Implemented + tested** | `native/networking/tests/endpoint_test.cpp` |
-| `FrameCodec` (4-byte BE length prefix, 1 MiB cap enforced on encode **and** decode, `Status` errors, failed decode clears outputs) | **Implemented + tested** | `native/networking/tests/frame_codec_test.cpp` |
+| `Endpoint::parse` (strict `host:port`: RFC 1123 DNS labels, IPv4 literals, bracketed RFC 4291 IPv6 literals; rejects malformed/unbracketed input) | **Implemented + tested** | `native/networking/tests/endpoint_test.cpp` (23 cases) |
+| `FrameCodec` (4-byte BE length prefix, 1 MiB cap enforced on encode **and** decode, `Status` errors, failed decode clears outputs) | **Implemented + tested** | `native/networking/tests/frame_codec_test.cpp` (13 cases) |
 | `ReconnectPolicy` (capped exponential backoff) | **Implemented + tested** | `native/networking/tests/reconnect_policy_test.cpp` |
 | `Status` (no-exception error type), `version()` | **Implemented + tested** | `native/common/tests/version_test.cpp` |
 | `TunnelState` enum + `toString` | **Implemented + tested** | `native/tunnel/tests/tunnel_state_test.cpp` |
@@ -35,7 +35,7 @@ graph compiles and links.
 | Backend (`backend/api`, `database`) | **Placeholder READMEs only** | Out of scope for the environment milestone |
 | Cross-module `tests/{unit,integration,security}` | **Placeholder READMEs only** | Native and module tests live next to their code |
 | CI/CD workflows (5) | **Implemented + run on PR #1** | See `docs/VALIDATION.md` for the latest run links |
-| Security automation (gitleaks 8.30.1, Dependency Review, OSV, CodeQL, Dependabot) | **Implemented + run on PR #1** | All green on `c987c02` (latest validated commit); gitleaks now runs with the full default ruleset (section 3a); Dependency Review is blocking (section 4) |
+| Security automation (gitleaks 8.30.1, Dependency Review, OSV, CodeQL, Dependabot) | **Implemented + run on PR #1** | All green on `81b109e` (latest validated commit); gitleaks now runs with the full default ruleset (section 3a); Dependency Review is blocking (section 4) |
 | Formatting / lint tooling (Spotless+ktlint, clang-format/tidy, actionlint, yamllint, shellcheck) | **Implemented + run in CI** | Green on the validated commit |
 | Documentation set | **Implemented** | README, DEVELOPMENT, CONTRIBUTING, SECURITY, architecture/networking/security/development docs |
 
@@ -138,12 +138,15 @@ See `docs/VALIDATION.md` for the exact run IDs and the latest status on the
 correction commit. Summary at the time of writing:
 
 - **GitHub Actions:** all five workflows are green on the latest validated
-  commit `c987c02` (Build & Test 50647525167, Native 50647525142, Quality
-  50647525182, Security 50647525712 including gitleaks 8.30.1 with the default
-  ruleset armed and blocking Dependency Review, CodeQL 50647525169), on
-  `12fd2c8` and on all docs commits through `f9a7a5c`.
+  commit `81b109e` — Build & Test 50937881440, Native C++17 50937881448,
+  Quality 50937881401, Security 50937882330 (gitleaks 8.30.1 with the default
+  ruleset armed, blocking Dependency Review, OSV-Scanner), CodeQL 50937881422
+  (java-kotlin + c-cpp); the managed Automatic Dependency Submission also
+  passed (50937872272). All on the first attempt, none suppressed. Earlier
+  heads (`34ea0d8`, `c987c02`, `12fd2c8`, …) were green when validated; the
+  latest validated commit is `81b109e`.
   Details and step-level evidence in `docs/VALIDATION.md`.
-- Local (Arena sandbox): CMake + Ninja + ctest (27 GoogleTest cases) with and
+- Local (Arena sandbox): CMake + Ninja + ctest (46 GoogleTest cases) with and
   without ASan/UBSan; host JNI build (`scripts/build-host-jni.sh`); clang-format
   23.1.8 (sandbox) clean; clang-tidy 0 findings; shellcheck; yamllint.
   Spotless/ktlint and all Android/NDK/CodeQL/OSV checks ran on GitHub

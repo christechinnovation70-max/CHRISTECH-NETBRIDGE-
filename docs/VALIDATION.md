@@ -1,7 +1,75 @@
 # Validation log (latest)
 
 Branch: `arena/873662ee-christech-netbridge` · PR #1
-Validated commits (all green):
+
+## Latest PR head — `81b109e` (C++ correctness + documentation review)
+
+**Latest validated commit = `81b109e8fc370363752665e07e6192671ea1ea79`**, the current PR #1 head.
+All five required workflows and the GitHub-managed dependency submission were
+green on the **first attempt** on this commit (no re-run):
+
+| Workflow | Result | Run ID |
+|---|---|---|
+| Build & Test (Android APK, both ABIs, lint, host JNI, Kotlin tests) | ✅ success | [50937881440](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50937881440) |
+| Native C++17 (CMake configure, ASan+UBSan tests, clang-tidy, clang-format) | ✅ success | [50937881448](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50937881448) |
+| Quality (format & lint) | ✅ success | [50937881401](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50937881401) |
+| Security (gitleaks 8.30.1, blocking Dependency Review, OSV-Scanner PR) | ✅ success | [50937882330](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50937882330) |
+| CodeQL (Analyze java-kotlin + Analyze c-cpp) | ✅ success | [50937881422](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50937881422) |
+| Automatic Dependency Submission (Gradle) — GitHub-managed | ✅ success | [50937872272](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50937872272) |
+
+`gh pr checks 1` on `81b109e`: all pass; only `OSV-Scanner (scheduled + main)`
+is skipped (PR-only skip by design). Dependency review is **blocking** and
+passed. No check was disabled, suppressed or weakened to obtain these results.
+
+### What `81b109e` changed (C++ correctness review)
+
+- **FrameCodec** — `encode()` now enforces the 1 MiB `kMaxFrameBytes` cap and
+  reports oversized payloads with an explicit `Status` error (no truncation or
+  length wrap; output left empty on failure). `decode()` and
+  `readHeaderLength()` reset their outputs first so a failed decode never leaves
+  stale payload bytes or a stale consumed-byte count. `kHeaderSize` is public.
+- **Endpoint::parse** — RFC 1123 DNS label validation, IPv4 literal validation
+  (4 octets, 0–255, no leading zeros), full RFC 4291 parser for bracketed IPv6
+  literals (single `::`, 8 groups unless compressed, embedded IPv4 only in the
+  last group, no zone IDs), rejection of malformed brackets and unbracketed
+  IPv6, descriptive error messages, output untouched on failure.
+- **Tests** — `frame_codec_test.cpp`: 8 → 13 cases (exact-limit 1 MiB payload,
+  limit+1 encode rejection, limit+1 header rejection, stale-output reset,
+  header-length reset, no-truncation check). `endpoint_test.cpp`: 9 → 23 cases
+  (valid DNS/IPv4/IPv6 shapes, label/octet/bracket/compression negatives).
+  Native total: **46 GoogleTest cases** (was 27); all pass plain and under
+  ASan + UBSan.
+- **Docs** — `documentation/networking/foundation.md`,
+  `documentation/architecture/overview.md`,
+  `documentation/security/threat-model.md` (T3), `docs/SETUP-REPORT.md`.
+- **Preserved:** ARMv7 (`armeabi-v7a`) + `arm64-v8a` in `android/vpn-service`;
+  no repository restructuring; no VPN forwarding implemented.
+
+### Local validation of `81b109e` (Arena sandbox)
+
+| Check | Result |
+|---|---|
+| `scripts/run-native-tests.sh --clean` | ✅ 4/4 executables, 46 GoogleTest cases (3 + 41 + 2 + 1) |
+| `scripts/run-native-tests.sh --clean --sanitizers` | ✅ 4/4 under ASan + UBSan |
+| `clang-format --dry-run --Werror` (native, sandbox clang-format 23.1.8) | ✅ clean |
+| `clang-tidy` on production native sources | ✅ 0 findings |
+| `scripts/build-host-jni.sh --clean` | ✅ `libnetbridge.so` exports both JNI symbols |
+| Behavioural diff vs old `Endpoint::parse` | 17/17 previously accepted malformed inputs are now rejected |
+
+Toolchain pins are unchanged: JDK 17 · Gradle Wrapper 9.4.1 · AGP 9.2.1 ·
+Kotlin 2.4.21 · compileSdk/targetSdk 37 · minSdk 24 · Build Tools 36.0.0 ·
+NDK 27.3.13750724 · CMake 3.31.5 · C++17 · core-ktx 1.17.0 · JUnit 4.13.2 ·
+Spotless 8.12.0 · ktlint 1.8.0 · GoogleTest 1.18.0 · gitleaks 8.30.1 ·
+actionlint 1.7.12.
+
+## Earlier validated commits (superseded — kept for the audit trail)
+
+Every commit below was fully green when it was the PR head; they are **not** the
+current head. The latest validated commit is `81b109e` above.
+
+- **`34ea0d8`** — previous head before the C++ review; all five workflows plus
+  managed submit-gradle green (50930534645 / 50930534543 / 50930534549 /
+  50930534883 / 50930534510 / 50930522129).
 - **`c987c02`** — security correction (armed gitleaks + removed broad allowlists), all five workflows green on the first attempt (section S).
 - **`522f47c`** — docs-only commit on top of `c987c02` (this file + `docs/SETUP-REPORT.md`), all five workflows green: Build & Test [50647946715](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50647946715), Native C++17 [50647946666](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50647946666), Quality [50647946650](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50647946650) (attempt 2; attempt 1 hit the same transient `spotlessApply` dependency-fetch failure as `ea79296` and passed on re-run with no change), Security [50647946883](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50647946883), CodeQL [50647946649](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50647946649).
 - **`652c130`** — docs-only commit on top of `522f47c`; all five workflows green on the first attempt: Build & Test [50648429088](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50648429088), Native C++17 [50648429077](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50648429077), Quality [50648429100](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50648429100), Security [50648429449](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50648429449), CodeQL [50648429091](https://github.com/christechinnovation70-max/CHRISTECH-NETBRIDGE-/actions/runs/50648429091).
