@@ -1,0 +1,53 @@
+# Single source of truth for every tool and dependency version.
+# Rationale for each pin lives in documentation/development/toolchain.md.
+# Dependabot (.github/dependabot.yml) keeps these versions current.
+
+[versions]
+# --- Build toolchain -------------------------------------------------------
+# AGP 9.2.1 requires Gradle >= 9.4.1 (default 9.4.1), JDK 17, build-tools 36.0.0
+# and supports API level 37. It is the highest AGP line inside the officially
+# supported range of Kotlin Gradle Plugin 2.4.21 (AGP 8.5.2-9.3.1) that does not
+# carry the AGP 9.3.0/9.3.1 lint crash on JDK 17 (Google issue 522845800, fixed
+# only in AGP 9.3.2, which is above KGP 2.4.21's supported AGP maximum).
+agp = "9.2.1"
+# Kotlin 2.4.21 (KGP 2.4.20-2.4.21): officially supports Gradle 7.6.3-9.7.0 and
+# AGP 8.5.2-9.3.1. Kotlin 2.5.0 is intentionally avoided: CodeQL bundle 2.27.7
+# (shipped by codeql-action v4.39.7) cannot analyse Kotlin >= 2.4.30 metadata,
+# which would remove Kotlin coverage from CodeQL.
+kotlin = "2.4.21"
+# Android SDK levels.
+compileSdk = "37"
+targetSdk = "37"
+minSdk = "24"
+# Android SDK Build-Tools shipped with AGP 9.2.x default configuration.
+buildTools = "36.0.0"
+# NDK r27c is preinstalled on GitHub-hosted ubuntu-24.04 runners, so no
+# ~600 MB download happens on every CI run.
+ndk = "27.3.13750724"
+# CMake version available in the Android SDK on GitHub-hosted runners.
+cmake = "3.31.5"
+
+# --- Android libraries -----------------------------------------------------
+# core-ktx 1.17.0 is stable and only requires compileSdk 36.
+androidxCore = "1.17.0"
+
+# --- Testing ---------------------------------------------------------------
+junit = "4.13.2"
+# GoogleTest 1.18.0 (native tests) is fetched by CMake FetchContent with a
+# pinned SHA-256: see native/CMakeLists.txt.
+
+# --- Formatting ------------------------------------------------------------
+spotless = "8.12.0"
+ktlint = "1.8.0"
+
+[libraries]
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
+junit = { module = "junit:junit", version.ref = "junit" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
+# Declared (apply false) in the root build so that built-in Kotlin in AGP 9.x
+# resolves Kotlin Gradle Plugin 2.4.21 for every module.
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }

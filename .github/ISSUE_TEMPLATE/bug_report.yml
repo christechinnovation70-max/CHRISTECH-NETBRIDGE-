@@ -1,0 +1,37 @@
+name: Bug report
+description: Report something that is broken
+labels: ["type: bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security issues:** do not open a public issue. Use Security → Report a vulnerability.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the module (android/app, native/networking, etc.) and the commit/run link if available.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+  - type: input
+    id: run
+    attributes:
+      label: GitHub Actions run / PR (optional)
+      placeholder: https://github.com/.../actions/runs/...
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I verified no secrets or sensitive data are included in this report.
+          required: true

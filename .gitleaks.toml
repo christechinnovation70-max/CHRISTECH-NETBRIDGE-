@@ -1,0 +1,24 @@
+# gitleaks configuration for CHRISTECH NETBRIDGE.
+#
+# Extends the built-in default ruleset unchanged: every default rule stays
+# enabled and none is disabled. The only exceptions are the two placeholder
+# templates allowlisted by exact filename below. Documentation, workflow,
+# build and source files are always scanned.
+#
+# Do not add broad path allowlists here. Syntax note: gitleaks reads the
+# extension table as "[extend]" with "useDefault = true" (or "path = ...").
+# A "[extends] path = ..." table is silently ignored by gitleaks and leaves
+# the scan with zero rules, so it would pass without detecting anything.
+
+title = "CHRISTECH NETBRIDGE gitleaks config"
+minVersion = "v8.25.0"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Placeholder-only environment templates (.env.example, .env.sample)"
+paths = [
+  '''(^|/)\.env\.example$''',
+  '''(^|/)\.env\.sample$''',
+]

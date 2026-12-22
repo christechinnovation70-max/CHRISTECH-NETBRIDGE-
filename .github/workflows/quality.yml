@@ -1,0 +1,99 @@
+# Formatting, workflow lint and shell-script lint checks.
+name: Quality (format & lint)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  formatting:
+    name: Formatting (Spotless + clang-format)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle (with caching)
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Kotlin & Gradle formatting (Spotless + ktlint)
+        shell: bash
+        run: |
+          set +e
+          ./gradlew spotlessApply --stacktrace > /tmp/spotless-apply.log 2>&1
+          apply_code=$?
+          if [ "$apply_code" -ne 0 ]; then
+            echo "spotlessApply failed:"
+            tail -40 /tmp/spotless-apply.log
+            exit "$apply_code"
+          fi
+          if ! git diff --quiet; then
+            echo "Files that need formatting (./gradlew spotlessApply):"
+            git diff --stat
+            {
+              echo "## Spotless formatting diff (run ./gradlew spotlessApply)"
+              echo '```diff'
+              git diff
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            git diff --stat | head -20 | while IFS= read -r line; do
+              echo "::error title=Spotless::${line//%/%25}"
+            done
+            exit 1
+          fi
+          echo "Spotless: all Kotlin/Gradle files are formatted correctly"
+
+      - name: C++ formatting (clang-format 18)
+        run: CLANG_FORMAT=clang-format-18 FORMAT_NATIVE_ONLY=1 ./scripts/check-format.sh
+
+  workflow-lint:
+    name: Workflows, YAML & shell scripts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install actionlint (pinned, checksum verified)
+        run: |
+          curl -sSfL -o /tmp/actionlint.tar.gz \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  /tmp/actionlint.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/actionlint.tar.gz -C /tmp actionlint
+          /tmp/actionlint --version
+
+      - name: Lint GitHub Actions workflows (actionlint)
+        run: /tmp/actionlint -color
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+
+      - name: Lint YAML files (yamllint)
+        run: |
+          python -m pip install --quiet "yamllint==1.38.0"
+          yamllint -c .yamllint.yml .
+
+      - name: Lint shell scripts (shellcheck)
+        run: shellcheck --version && shellcheck -S warning scripts/*.sh

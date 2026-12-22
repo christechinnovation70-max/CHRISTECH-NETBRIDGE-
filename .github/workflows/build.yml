@@ -1,0 +1,111 @@
+# Android / Kotlin build validation.
+# Builds the debug APK (Kotlin + C++17 native library for armeabi-v7a and
+# arm64-v8a via CMake + NDK), runs Android lint and every Kotlin unit test.
+name: Build & Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android build & Kotlin tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle (with caching)
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Build debug APK (Kotlin + C++17 via NDK/CMake)
+        shell: bash
+        run: |
+          set +e
+          ./gradlew :android:app:assembleDebug --stacktrace > /tmp/gradle.log 2>&1
+          code=$?
+          if [ "$code" -ne 0 ]; then
+            echo "----- error excerpt -----"
+            grep -n -E "^e: |error:|FAILED|What went wrong|Caused by:|Unresolved|Script compilation" /tmp/gradle.log | head -30
+            echo "----- last 60 lines -----"
+            tail -60 /tmp/gradle.log
+            awk '/What went wrong/{f=1} f{print; c++} c>30{exit}' /tmp/gradle.log | while IFS= read -r line; do
+              clean="${line//%/%25}"; clean="${clean//$'\r'/ }"
+              echo "::error title=Gradle::${clean}"
+            done
+          fi
+          exit "$code"
+
+      - name: Verify native library is packaged for both ABIs
+        shell: bash
+        run: |
+          apk="$(find android/app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
+          if [ -z "${apk}" ]; then
+            echo "::error title=APK::no debug APK found"
+            exit 1
+          fi
+          echo "APK: ${apk}"
+          unzip -l "${apk}" > /tmp/apk-contents.txt
+          grep -E "lib/(armeabi-v7a|arm64-v8a)/" /tmp/apk-contents.txt || true
+          for abi in armeabi-v7a arm64-v8a; do
+            if ! grep -q "lib/${abi}/libnetbridge.so" /tmp/apk-contents.txt; then
+              echo "::error title=APK::missing lib/${abi}/libnetbridge.so"
+              exit 1
+            fi
+          done
+          echo "libnetbridge.so present for armeabi-v7a and arm64-v8a"
+
+      - name: Run Android lint
+        run: ./gradlew :android:app:lintDebug :android:vpn-service:lintDebug :android:gateway:lintDebug :android:receiver:lintDebug
+
+      - name: Build host JNI library for JVM tests
+        run: ./scripts/build-host-jni.sh
+
+      - name: Run Kotlin unit tests (including JNI calls into libnetbridge.so)
+        run: |
+          ./gradlew \
+            :android:app:testDebugUnitTest \
+            :android:gateway:testDebugUnitTest \
+            :android:receiver:testDebugUnitTest \
+            :android:vpn-service:testDebugUnitTest
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-test-reports
+          path: |
+            android/*/build/reports/tests/
+            android/*/build/test-results/
+            android/*/build/reports/lint-results-*.html
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: netbridge-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14

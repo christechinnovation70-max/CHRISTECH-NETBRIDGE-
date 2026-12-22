@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Optional local pre-commit hook. Enable with:
+#   git config core.hooksPath .githooks
+# It does not replace CI; it only catches common mistakes early.
+
+set -euo pipefail
+
+staged=$(git diff --cached --name-only --diff-filter=ACM)
+if [ -z "$staged" ]; then
+  exit 0
+fi
+
+# Block .env files and keystores from being committed.
+for file in $staged; do
+  case "$file" in
+    .env|.env.*|*.jks|*.keystore|keystore.properties|secrets.properties|google-services.json)
+      if [ "$file" != ".env.example" ] && [ "$file" != ".env.sample" ]; then
+        echo "Refusing to commit sensitive file: $file" >&2
+        exit 1
+      fi
+      ;;
+  esac
+done
+
+# On machines that have the native tools, verify C++ formatting before commit.
+if command -v clang-format >/dev/null 2>&1 && [ -x ./scripts/check-format.sh ]; then
+  FORMAT_NATIVE_ONLY=1 ./scripts/check-format.sh || {
+    echo "C++ format check failed. Run ./scripts/format.sh and re-stage." >&2
+    exit 1
+  }
+fi

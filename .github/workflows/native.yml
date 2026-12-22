@@ -1,0 +1,70 @@
+# Native C++17 build validation, CMake configuration check, unit tests with
+# AddressSanitizer + UndefinedBehaviorSanitizer, and clang-tidy static analysis.
+name: Native C++17
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    name: CMake configure, C++17 tests & clang-tidy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Report toolchain versions
+        run: |
+          cmake --version | head -1
+          ninja --version
+          g++ --version | head -1
+          clang-tidy-18 --version | head -1
+
+      - name: CMake configure validation
+        run: |
+          cmake -S native -B native/build/configure-check -G Ninja \
+            -DCMAKE_BUILD_TYPE=Debug -DNETBRIDGE_BUILD_TESTS=OFF
+
+      - name: Build and run native unit tests (ASan + UBSan)
+        run: ./scripts/run-native-tests.sh --clean --sanitizers
+
+      - name: Build host JNI library (same sources as the Android .so)
+        run: ./scripts/build-host-jni.sh --clean
+
+      - name: Upload native test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-test-results
+          path: native/build/host-tests/native-test-results.xml
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Static analysis with clang-tidy
+        run: |
+          cmake -S native -B native/build/tidy -G Ninja -DCMAKE_BUILD_TYPE=Debug -DNETBRIDGE_BUILD_TESTS=OFF
+          mapfile -t files < <(git ls-files 'native/*/src/*.cpp' 'native/*/include/*.h' 'native/*/include/*/*/*.h')
+          clang-tidy-18 -p native/build/tidy "${files[@]}" > /tmp/clang-tidy.log 2>&1 || true
+          findings=$(grep -E "^${PWD}/.*(warning|error):" /tmp/clang-tidy.log || true)
+          if [ -n "${findings}" ]; then
+            echo "${findings}"
+            echo "::error title=clang-tidy::Static analysis reported findings (see job log)"
+            exit 1
+          fi
+          echo "clang-tidy: no findings in production sources"
+
+      - name: Native format check (clang-format 18)
+        run: CLANG_FORMAT=clang-format-18 FORMAT_NATIVE_ONLY=1 ./scripts/check-format.sh
