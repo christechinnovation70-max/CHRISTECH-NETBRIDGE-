@@ -54,7 +54,7 @@ backend/database           Future: PostgreSQL schema + migrations
 | Target | Type | Contents |
 |---|---|---|
 | `netbridge_common` | static | `version()`, `Status` |
-| `netbridge_networking` | static | `Endpoint::parse` (strict host:port validation), `FrameCodec` (4-byte BE length prefix, 1 MiB cap), `ReconnectPolicy` (capped exponential backoff) |
+| `netbridge_networking` | static | `Endpoint::parse` (strict `host:port` validation: RFC 1123 DNS labels, IPv4, bracketed RFC 4291 IPv6), `FrameCodec` (4-byte BE length prefix, 1 MiB cap enforced on encode and decode, `Status`-based errors), `ReconnectPolicy` (capped exponential backoff) |
 | `netbridge_transport` | static | Error-code → message mapping placeholder |
 | `netbridge_tunnel` | static | `TunnelState` enum + `toString` |
 | `netbridge` (JNI) | shared | `Java_com_christech_netbridge_vpn_NativeBridge_nativeVersion`, `..._nativeLibraryName`; built for Android ABIs by Gradle and for the host JVM by `scripts/build-host-jni.sh` |

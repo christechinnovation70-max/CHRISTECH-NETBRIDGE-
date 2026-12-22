@@ -1,10 +1,15 @@
 #include "netbridge/networking/frame_codec.h"
 
+#include <algorithm>
+#include <string>
+#include <utility>
+
 namespace netbridge::networking {
 
 namespace {
 
-constexpr std::size_t kHeaderSize = 4;
+constexpr std::uint32_t kMaxFrameBytesUint32 =
+    static_cast<std::uint32_t>(FrameCodec::kMaxFrameBytes);
 
 void writeUint32BigEndian(std::uint32_t value, std::uint8_t* dst) {
     dst[0] = static_cast<std::uint8_t>((value >> 24U) & 0xFFU);
@@ -21,22 +26,38 @@ std::uint32_t readUint32BigEndian(const std::uint8_t* src) {
 
 }  // namespace
 
-std::vector<std::uint8_t> FrameCodec::encode(const std::vector<std::uint8_t>& payload) {
-    std::vector<std::uint8_t> out(kHeaderSize + payload.size());
-    writeUint32BigEndian(static_cast<std::uint32_t>(payload.size()), out.data());
+common::Status FrameCodec::encode(const std::vector<std::uint8_t>& payload,
+                                  std::vector<std::uint8_t>& frameOut) {
+    // Never leave a previous frame behind if this call is rejected.
+    frameOut.clear();
+
+    if (payload.size() > kMaxFrameBytes) {
+        return common::Status::error("payload size " + std::to_string(payload.size()) +
+                                     " exceeds maximum frame payload of " +
+                                     std::to_string(kMaxFrameBytes) + " bytes");
+    }
+
+    std::vector<std::uint8_t> frame(kHeaderSize + payload.size());
+    writeUint32BigEndian(static_cast<std::uint32_t>(payload.size()), frame.data());
     std::copy(payload.begin(), payload.end(),
-              out.begin() + static_cast<std::ptrdiff_t>(kHeaderSize));
-    return out;
+              frame.begin() + static_cast<std::ptrdiff_t>(kHeaderSize));
+    frameOut = std::move(frame);
+    return common::Status::ok();
 }
 
 common::Status FrameCodec::readHeaderLength(const std::vector<std::uint8_t>& header,
                                             std::size_t& lengthOut) {
+    // Reset the output first so a rejected header never exposes an old value.
+    lengthOut = 0;
+
     if (header.size() != kHeaderSize) {
         return common::Status::error("frame header must be exactly 4 bytes");
     }
     const std::uint32_t length = readUint32BigEndian(header.data());
-    if (length > kMaxFrameBytes) {
-        return common::Status::error("frame length exceeds maximum allowed size");
+    if (length > kMaxFrameBytesUint32) {
+        return common::Status::error("frame length " + std::to_string(length) +
+                                     " exceeds maximum frame payload of " +
+                                     std::to_string(kMaxFrameBytes) + " bytes");
     }
     lengthOut = static_cast<std::size_t>(length);
     return common::Status::ok();
@@ -44,13 +65,17 @@ common::Status FrameCodec::readHeaderLength(const std::vector<std::uint8_t>& hea
 
 common::Status FrameCodec::decode(const std::vector<std::uint8_t>& buffer,
                                   std::vector<std::uint8_t>& payloadOut, std::size_t& consumedOut) {
+    // Reset both outputs up front: every failure path below leaves them clean.
+    payloadOut.clear();
+    consumedOut = 0;
+
     if (buffer.size() < kHeaderSize) {
         return common::Status::error("buffer too small to contain a frame header");
     }
 
-    std::size_t length = 0;
     const std::vector<std::uint8_t> header(
         buffer.begin(), buffer.begin() + static_cast<std::ptrdiff_t>(kHeaderSize));
+    std::size_t length = 0;
     common::Status headerStatus = readHeaderLength(header, length);
     if (headerStatus.isError()) {
         return headerStatus;

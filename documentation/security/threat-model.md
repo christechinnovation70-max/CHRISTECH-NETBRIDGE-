@@ -28,7 +28,7 @@ Status: initial. Updated whenever a milestone adds attack surface.
 |---|---|---|---|
 | T1 | Impersonation of a paired peer | Device identity keys in Keystore; mutual auth; key fingerprint verification at pairing | M1/M2 |
 | T2 | Man-in-the-middle on network | TLS 1.3 / Noise with pinning or Out-of-Band authenticated keys; no "accept any cert" | M2 |
-| T3 | Malformed frames → memory exhaustion | `FrameCodec` length cap (1 MiB) checked before allocation; strict `Endpoint::parse` | implemented |
+| T3 | Malformed frames → memory exhaustion | `FrameCodec` length cap (1 MiB) enforced on encode (explicit error) and on decode before allocation; failed decode clears outputs; strict `Endpoint::parse` (DNS label / IPv4 / bracketed IPv6 validation) | implemented |
 | T4 | Unauthorised device connecting | Explicit authorisation per device; reject unknown pairs by default | M1 |
 | T5 | Replay of messages | Nonces/counters in the chosen transport protocol; monotonic sequence numbers | M2 |
 | T6 | Secrets committed to Git | gitleaks on push/PR, `.gitignore`, `.env.example`, secret scanning + push protection | implemented |

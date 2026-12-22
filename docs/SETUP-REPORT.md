@@ -15,9 +15,9 @@ graph compiles and links.
 | Component | Status | Evidence / notes |
 |---|---|---|
 | Gradle multi-module build (`android/app`, `gateway`, `receiver`, `vpn-service`) | **Implemented + tested** | CI Build & Test: `assembleDebug`, lint, unit tests |
-| Native C++17 libraries (`native/common`, `networking`, `transport`, `tunnel`) | **Implemented + tested** | GoogleTest suite (27 cases) run on host and in CI with ASan+UBSan; clang-tidy 0 findings |
-| `Endpoint::parse` (strict host:port validation incl. bracketed IPv6) | **Implemented + tested** | `native/networking/tests/endpoint_test.cpp` |
-| `FrameCodec` (4-byte BE length prefix, 1 MiB cap) | **Implemented + tested** | `native/networking/tests/frame_codec_test.cpp` |
+| Native C++17 libraries (`native/common`, `networking`, `transport`, `tunnel`) | **Implemented + tested** | GoogleTest suite (46 cases) run on host and in CI with ASan+UBSan; clang-tidy 0 findings |
+| `Endpoint::parse` (strict `host:port`: RFC 1123 DNS labels, IPv4 literals, bracketed RFC 4291 IPv6 literals; rejects malformed/unbracketed input) | **Implemented + tested** | `native/networking/tests/endpoint_test.cpp` |
+| `FrameCodec` (4-byte BE length prefix, 1 MiB cap enforced on encode **and** decode, `Status` errors, failed decode clears outputs) | **Implemented + tested** | `native/networking/tests/frame_codec_test.cpp` |
 | `ReconnectPolicy` (capped exponential backoff) | **Implemented + tested** | `native/networking/tests/reconnect_policy_test.cpp` |
 | `Status` (no-exception error type), `version()` | **Implemented + tested** | `native/common/tests/version_test.cpp` |
 | `TunnelState` enum + `toString` | **Implemented + tested** | `native/tunnel/tests/tunnel_state_test.cpp` |

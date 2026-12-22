@@ -7,17 +7,38 @@ constraints that apply. No custom cryptography will be implemented.
 
 ### Endpoint parsing (`Endpoint::parse`)
 - Strict `host:port` syntax; rejects empty input, over-long hosts (>253 chars),
-  invalid characters, missing/zero/out-of-range ports, non-numeric ports.
-- Accepts bracketed IPv6 literals (`[2001:db8::1]:443`).
+  missing/zero/out-of-range ports, non-numeric ports.
+- Accepts exactly three host forms:
+  - **DNS name** — RFC 1123 label structure: 1–63 characters per label,
+    ASCII letters/digits/hyphens, no leading or trailing hyphen, no empty
+    labels (no leading/double dots), optional single trailing root dot,
+    total length ≤ 253. Non-ASCII input must be punycoded by the caller.
+  - **IPv4 literal** — dotted quad with 4 octets in 0–255, no leading zeros
+    (`192.0.2.10:443`).
+  - **IPv6 literal** — bracketed only, validated with a full RFC 4291 text
+    parser (`[2001:db8::1]:443`, `[::1]:443`, `[::ffff:192.0.2.1]:443`):
+    at most one `::` compression, 1–4 hex digits per group, exactly 8 groups
+    unless compressed, and embedded IPv4 only in the final group. Zone
+    identifiers (`%eth0`) are rejected.
+- Rejects malformed brackets (`[2001:db8::1:443`, `2001:db8::1]:443`,
+  `[]:443`, `[192.0.2.1]:443`) and **unbracketed IPv6 literals**
+  (`2001:db8::1:443`) — `host:port` syntax requires the brackets.
+- On failure the output `Endpoint` is left untouched.
 - Intended as the first validation gate for any address received from cloud
   coordination or a peer device.
 
 ### Framing (`FrameCodec`)
-- Wire format: 4-byte big-endian payload length, then payload.
-- Hard cap `kMaxFrameBytes = 1 MiB`; oversized lengths are rejected **before**
-  allocation (DoS protection on constrained devices).
+- Wire format: 4-byte big-endian payload length, then payload
+  (`kHeaderSize = 4`).
+- Hard cap `kMaxFrameBytes = 1 MiB`, enforced on **both** sides:
+  - **Encoding** returns a `Status` error naming the size when the payload
+    exceeds the cap; the length is never truncated or wrapped and the output
+    buffer is left empty. A payload of exactly 1 MiB is accepted.
+  - **Decoding** rejects an advertised length above the cap **before**
+    allocating (DoS protection on constrained devices).
 - Decoding reports `consumed` bytes so stream parsers can handle coalesced
-  frames.
+  frames. On any failure `payloadOut` is cleared and `consumedOut` is reset to
+  0, so callers can never read stale output from a previous call.
 
 ### Reconnection policy (`ReconnectPolicy`)
 - Pure exponential backoff with a cap (default 1 s → 60 s, 10 attempts).
